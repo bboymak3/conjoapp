@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConjoApp — Evento</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#00A859">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/styles.css?v=1">
+</head>
+<body>
+
+<div class="screenshot-blocker" id="screenshotBlocker">
+  <div><i class="fas fa-camera-slash" style="font-size:3rem;margin-bottom:12px;"></i>
+  <p>Las fotos tienen derechos de autor.<br>No se permiten capturas de pantalla.</p></div>
+</div>
+
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-logo"><i class="fas fa-camera"></i><span>Conjo<span style="color:var(--green)">App</span></span></a>
+    <ul class="nav-links"><li><a href="/">Eventos</a></li></ul>
+  </div>
+</nav>
+
+<div id="eventPage" style="margin-top:56px;">
+  <div class="loading">Cargando evento...</div>
+</div>
+
+<!-- CART FAB -->
+<button class="cart-fab" id="cartFab" style="display:none;">
+  <i class="fas fa-cart-shopping"></i>
+  <span class="cart-fab-count" id="cartCount">0</span>
+</button>
+
+<!-- CART PANEL -->
+<div class="cart-panel" id="cartPanel">
+  <div class="cart-header">
+    <h3><i class="fas fa-cart-shopping"></i> Carrito</h3>
+    <button class="cart-close" onclick="toggleCart()">&times;</button>
+  </div>
+  <div class="cart-items" id="cartItems">
+    <p style="color:var(--gray-metal);text-align:center;padding:20px;">Carrito vacío</p>
+  </div>
+  <div class="cart-footer">
+    <div class="cart-discount" id="cartDiscount"></div>
+    <div class="cart-total"><span>Total:</span><span id="cartTotal">$0.00</span></div>
+    <button class="cart-buy" id="cartBuy" disabled onclick="openCheckout()">Comprar</button>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+  <img class="lightbox-img" id="lightboxImg" src="">
+  <div class="lightbox-info">
+    <div id="lightboxDorsal" style="color:var(--gray-metal);margin-bottom:4px;"></div>
+    <div class="lightbox-price" id="lightboxPrice">$1.00</div>
+    <button class="lightbox-add" id="lightboxAdd" onclick="addToCartFromLightbox()">
+      <i class="fas fa-cart-plus"></i> Agregar al carrito
+    </button>
+  </div>
+</div>
+
+<!-- CHECKOUT -->
+<div class="checkout-modal" id="checkoutModal">
+  <div class="checkout-box">
+    <h2>Finalizar compra</h2>
+    <div class="checkout-summary" id="checkoutSummary"></div>
+    <div class="checkout-pago">
+      <h3><i class="fas fa-mobile-screen"></i> Datos Pago Móvil</h3>
+      <div class="checkout-pago-row"><span class="checkout-pago-label">Banco:</span><span class="checkout-pago-value">Banco de Venezuela (0102)</span></div>
+      <div class="checkout-pago-row"><span class="checkout-pago-label">Cuenta:</span><span class="checkout-pago-value">01020301836830000</span></div>
+      <div class="checkout-pago-row"><span class="checkout-pago-label">Cédula:</span><span class="checkout-pago-value">30183683</span></div>
+      <div class="checkout-pago-row"><span class="checkout-pago-label">Teléfono:</span><span class="checkout-pago-value">04128778803</span></div>
+    </div>
+    <div class="checkout-form-group">
+      <label>Tu nombre</label>
+      <input type="text" id="checkoutName" placeholder="Tu nombre completo">
+    </div>
+    <div class="checkout-form-group">
+      <label>Tu WhatsApp</label>
+      <input type="text" id="checkoutPhone" placeholder="0412XXXXXXX">
+    </div>
+    <div class="checkout-form-group">
+      <label>Capture del pago móvil</label>
+      <div class="checkout-upload" id="checkoutUpload" onclick="document.getElementById('screenshotInput').click()">
+        <i class="fas fa-cloud-arrow-up"></i>
+        <p>Toca para adjuntar capture</p>
+      </div>
+      <input type="file" id="screenshotInput" accept="image/*" style="display:none;" onchange="handleScreenshot(event)">
+    </div>
+    <button class="checkout-send" id="checkoutSend" disabled onclick="sendOrder()">
+      <i class="fab fa-whatsapp"></i> Enviar por WhatsApp
+    </button>
+  </div>
+</div>
+
+<script src="/js/gallery.js?v=1"></script>
+</body>
+</html>

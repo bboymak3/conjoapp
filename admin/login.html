@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Fotógrafo — ConjoApp</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#00A859">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/styles.css?v=1">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-logo"><i class="fas fa-camera"></i><span>Conjo<span style="color:var(--green)">App</span></span></a>
+  </div>
+</nav>
+
+<div style="max-width:420px;margin:80px auto 40px;padding:0 16px;">
+  <div style="background:var(--gray-card);border-radius:16px;padding:28px;border:1px solid rgba(255,255,255,0.08);">
+    <h2 style="color:var(--white);margin-bottom:8px;text-align:center;">Acceso Fotógrafo</h2>
+    <p style="color:var(--gray-metal);text-align:center;font-size:0.9rem;margin-bottom:20px;">Ingresa para gestionar eventos y fotos</p>
+
+    <div id="errorMsg" style="background:rgba(231,76,60,0.15);border:1px solid var(--red);color:var(--red);padding:10px;border-radius:8px;font-size:0.85rem;margin-bottom:16px;display:none;"></div>
+    <div id="setupMsg" style="background:rgba(0,168,89,0.15);border:1px solid var(--green);color:var(--green);padding:10px;border-radius:8px;font-size:0.85rem;margin-bottom:16px;display:none;"></div>
+
+    <form id="loginForm">
+      <div class="checkout-form-group">
+        <label style="color:var(--gray-metal);font-size:0.85rem;">Email</label>
+        <input type="email" id="email" required style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);">
+      </div>
+      <div class="checkout-form-group">
+        <label style="color:var(--gray-metal);font-size:0.85rem;">Contraseña</label>
+        <input type="password" id="password" required style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);">
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;padding:14px;font-size:1rem;">
+        <i class="fas fa-right-to-bracket"></i> Ingresar
+      </button>
+    </form>
+
+    <p style="color:var(--gray-metal);font-size:0.85rem;text-align:center;margin-top:16px;">
+      ¿Sin cuenta? <a href="#" id="showSetup" style="color:var(--green);">Crear cuenta</a>
+    </p>
+
+    <form id="setupForm" style="display:none;margin-top:16px;">
+      <div class="checkout-form-group">
+        <label style="color:var(--gray-metal);font-size:0.85rem;">Nombre</label>
+        <input type="text" id="setupName" style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);">
+      </div>
+      <div class="checkout-form-group">
+        <label style="color:var(--gray-metal);font-size:0.85rem;">Email</label>
+        <input type="email" id="setupEmail" required style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);">
+      </div>
+      <div class="checkout-form-group">
+        <label style="color:var(--gray-metal);font-size:0.85rem;">WhatsApp</label>
+        <input type="text" id="setupWa" value="04128778803" style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);">
+      </div>
+      <div class="checkout-form-group">
+        <label style="color:var(--gray-metal);font-size:0.85rem;">Contraseña (mín 8 chars)</label>
+        <input type="password" id="setupPass" required minlength="8" style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);">
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;padding:14px;">
+        <i class="fas fa-user-plus"></i> Crear cuenta
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+function showErr(m) { const e = $('#errorMsg'); e.textContent = m; e.style.display = 'block'; }
+function showOk(m) { const e = $('#setupMsg'); e.textContent = m; e.style.display = 'block'; }
+
+$('#showSetup').addEventListener('click', e => { e.preventDefault(); $('#setupForm').style.display = $('#setupForm').style.display === 'none' ? 'block' : 'none'; });
+
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#email').value.trim().toLowerCase();
+  const password = $('#password').value;
+  try {
+    const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    localStorage.setItem('conjoapp_token', data.token);
+    window.location.href = '/admin/dashboard.html';
+  } catch (err) { showErr(err.message); }
+});
+
+$('#setupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = { name: $('#setupName').value, email: $('#setupEmail').value, whatsapp: $('#setupWa').value, password: $('#setupPass').value };
+  try {
+    const res = await fetch('/api/auth/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    localStorage.setItem('conjoapp_token', data.token);
+    showOk('Cuenta creada. Redirigiendo...');
+    setTimeout(() => window.location.href = '/admin/dashboard.html', 1000);
+  } catch (err) { showErr(err.message); }
+});
+
+fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('conjoapp_token') || '') } })
+  .then(r => r.json()).then(d => { if (d.authenticated) window.location.href = '/admin/dashboard.html'; }).catch(() => {});
+</script>
+</body>
+</html>

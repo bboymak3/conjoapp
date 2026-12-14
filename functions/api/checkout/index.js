@@ -1,0 +1,85 @@
+// functions/api/checkout/index.js — Procesar pedido → WhatsApp
+import { cors, json, error, ensureSchema, PAGO_MOVIL } from '../../_lib/shared.js';
+
+export async function onRequestOptions() {
+  return new Response(null, { headers: cors });
+}
+
+// POST /api/checkout → crear pedido + retornar URL de WhatsApp
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  try {
+    await ensureSchema(env);
+    const body = await request.json();
+
+    const { event_id, client_name, client_phone, photo_ids, total_amount, discount_applied, payment_screenshot } = body;
+
+    if (!event_id || !photo_ids || !Array.isArray(photo_ids) || photo_ids.length === 0) {
+      return error('event_id y photo_ids son requeridos');
+    }
+    if (!client_name || !client_phone) {
+      return error('Nombre y teléfono del cliente son requeridos');
+    }
+
+    // Obtener info del evento + fotógrafo
+    const event = await env.DB.prepare(
+      'SELECT e.*, u.whatsapp, u.pago_movil_bank, u.pago_movil_account, u.pago_movil_ci, u.pago_movil_phone FROM FotoApp_events e JOIN FotoApp_users u ON e.user_id = u.id WHERE e.id = ?'
+    ).bind(parseInt(event_id, 10)).first();
+
+    if (!event) return error('Evento no encontrado', 404);
+
+    // Guardar pedido en D1
+    const result = await env.DB.prepare(
+      'INSERT INTO FotoApp_orders (event_id, client_name, client_phone, client_email, photo_ids, total_amount, discount_applied, status, payment_screenshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(
+      parseInt(event_id, 10),
+      client_name,
+      client_phone,
+      body.client_email || null,
+      JSON.stringify(photo_ids),
+      total_amount || photo_ids.length * (event.price_per_photo || 1),
+      discount_applied || 0,
+      'pending',
+      payment_screenshot || null
+    ).run();
+
+    const orderId = result.meta.last_row_id;
+
+    // Datos del pago móvil del fotógrafo
+    const bank = event.pago_movil_bank || PAGO_MOVIL.bank;
+    const account = event.pago_movil_account || PAGO_MOVIL.account;
+    const ci = event.pago_movil_ci || PAGO_MOVIL.ci;
+    const phone = event.pago_movil_phone || PAGO_MOVIL.phone;
+    const whatsapp = event.whatsapp || PAGO_MOVIL.whatsapp;
+
+    // Construir mensaje de WhatsApp
+    const photoList = photo_ids.map(id => `#foto-${id}`).join(', ');
+    const waPhone = whatsapp.replace(/[^0-9]/g, '');
+    const waPhoneFormatted = waPhone.startsWith('0') ? '58' + waPhone : waPhone;
+
+    const waMsg = `Hola, soy ${client_name}. Quiero comprar ${photo_ids.length} foto(s) del evento "${event.title}":
+Fotos: ${photoList}
+Total: $${total_amount || (photo_ids.length * (event.price_per_photo || 1))} USD${discount_applied ? ` (descuento aplicado: -$${discount_applied})` : ''}
+
+Realicé el pago móvil:
+- Banco: ${bank}
+- Cuenta: ${account}
+- Cédula: ${ci}
+- Teléfono: ${phone}
+- Monto: $${total_amount || (photo_ids.length * (event.price_per_photo || 1))}
+
+Adjunto el capture del comprobante. Mi WhatsApp: ${client_phone}`;
+
+    const waUrl = `https://wa.me/${waPhoneFormatted}?text=${encodeURIComponent(waMsg)}`;
+
+    return json({
+      success: true,
+      order_id: orderId,
+      whatsapp_url: waUrl,
+      pago_movil: { bank, account, ci, phone },
+      total: total_amount || photo_ids.length * (event.price_per_photo || 1),
+    });
+  } catch (e) {
+    return error('Error: ' + e.message, 500);
+  }
+}

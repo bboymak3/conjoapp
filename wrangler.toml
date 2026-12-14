@@ -1,0 +1,15 @@
+name = "conjoapp"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "generico_db"
+database_id = "38dd85ba-03dc-4937-af19-4d1c41a18f27"
+
+[[r2_buckets]]
+binding = "PHOTOS_BUCKET"
+bucket_name = "conjoapp-photos"
+
+[vars]
+SITE_NAME = "ConjoApp"
