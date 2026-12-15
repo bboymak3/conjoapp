@@ -23,8 +23,8 @@ document.addEventListener('keydown', e => {
 
 // ─── Init ───────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  $('#year')?.textContent = new Date().getFullYear();
-  $('#themeBtn')?.addEventListener('click', () => setTheme(getTheme() === 'dark' ? 'light' : 'dark'));
+  const y = $('#year'); if (y) y.textContent = new Date().getFullYear();
+  const tb = $('#themeBtn'); if (tb) tb.addEventListener('click', () => setTheme(getTheme() === 'dark' ? 'light' : 'dark'));
   loadEvents();
 });
 
