@@ -16,7 +16,7 @@
     <a href="/" class="nav-logo"><i class="fas fa-camera"></i><span>Conjo<span style="color:var(--green)">App</span></span></a>
     <ul class="nav-links">
       <li><a href="/">Ver sitio</a></li>
-      <li><button onclick="localStorage.removeItem('conjoapp_token');window.location.href='/admin/login.html'" style="background:none;border:none;color:var(--gray-metal);cursor:pointer;font-weight:600;">Salir</button></li>
+      <li><button onclick="localStorage.removeItem('conjoapp_token');window.location.href='/admin/login'" style="background:none;border:none;color:var(--gray-metal);cursor:pointer;font-weight:600;">Salir</button></li>
     </ul>
   </div>
 </nav>
@@ -51,7 +51,7 @@
 <script>
 const $ = s => document.querySelector(s);
 const token = localStorage.getItem('conjoapp_token');
-if (!token) window.location.href = '/admin/login.html';
+if (!token) window.location.href = '/admin/login';
 const authH = { 'Authorization': 'Bearer ' + token };
 
 async function loadEvents() {
