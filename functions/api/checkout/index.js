@@ -12,9 +12,11 @@ export async function onRequestPost(context) {
     await ensureSchema(env);
     const body = await request.json();
 
-    const { event_id, client_name, client_phone, photo_ids, total_amount, discount_applied, payment_screenshot } = body;
+    // OJO: el monto que mande el navegador se ignora; el total se calcula aqui con precios de la BD
+    const { event_id, client_name, client_phone } = body;
+    const rawIds = body.photo_ids;
 
-    if (!event_id || !photo_ids || !Array.isArray(photo_ids) || photo_ids.length === 0) {
+    if (!event_id || !Array.isArray(rawIds) || rawIds.length === 0) {
       return error('event_id y photo_ids son requeridos');
     }
     if (!client_name || !client_phone) {
@@ -28,6 +30,23 @@ export async function onRequestPost(context) {
 
     if (!event) return error('Evento no encontrado', 404);
 
+    // Fotos validas: enteros unicos, activas y del mismo evento. Precio real desde la BD.
+    const photo_ids = [...new Set(rawIds.map(n => parseInt(n, 10)))];
+    if (photo_ids.length > 200 || photo_ids.some(n => !Number.isInteger(n) || n <= 0)) return error('photo_ids invalidos');
+    const marks = photo_ids.map(() => '?').join(',');
+    const found = await env.DB.prepare(
+      `SELECT id, price FROM FotoApp_photos WHERE event_id = ? AND status = 'active' AND id IN (${marks})`
+    ).bind(event.id, ...photo_ids).all();
+    const rows = found.results || [];
+    if (rows.length !== photo_ids.length) return error('Alguna foto ya no esta disponible o no pertenece a este evento');
+
+    const cents = (x) => Math.round((Number(x) || 0) * 100);
+    const subtotalC = rows.reduce((sum, r) => sum + cents(r.price), 0);
+    const discountC = (event.discount_threshold && photo_ids.length >= event.discount_threshold)
+      ? Math.round(subtotalC * (Number(event.discount_percent) || 0) / 100) : 0;
+    const total_amount = (subtotalC - discountC) / 100;
+    const discount_applied = discountC / 100;
+
     const receiptToken = crypto.randomUUID();
 
     // Guardar pedido en D1
@@ -39,8 +58,8 @@ export async function onRequestPost(context) {
       client_phone,
       body.client_email || null,
       JSON.stringify(photo_ids),
-      total_amount || photo_ids.length * (event.price_per_photo || 1),
-      discount_applied || 0,
+      total_amount,
+      discount_applied,
       'pending',
       null,
       receiptToken
@@ -63,14 +82,14 @@ export async function onRequestPost(context) {
     const panelUrl = `${new URL(request.url).origin}/admin/dashboard?pedido=${orderId}`;
     const waMsg = `Hola, soy ${client_name}. Quiero comprar ${photo_ids.length} foto(s) del evento "${event.title}":
 Fotos: ${photoList}
-Total: $${total_amount || (photo_ids.length * (event.price_per_photo || 1))} USD${discount_applied ? ` (descuento aplicado: -$${discount_applied})` : ''}
+Total: $${total_amount.toFixed(2)} USD${discount_applied ? ` (descuento aplicado: -$${discount_applied.toFixed(2)})` : ''}
 
 Realicé el pago móvil:
 - Banco: ${bank}
 - Cuenta: ${account}
 - Cédula: ${ci}
 - Teléfono: ${phone}
-- Monto: $${total_amount || (photo_ids.length * (event.price_per_photo || 1))}
+- Monto: $${total_amount.toFixed(2)}
 
 Pedido #${orderId}
 Comprobante: ${panelUrl}
@@ -84,7 +103,7 @@ Mi WhatsApp: ${client_phone}`;
       receipt_token: receiptToken,
       whatsapp_url: waUrl,
       pago_movil: { bank, account, ci, phone },
-      total: total_amount || photo_ids.length * (event.price_per_photo || 1),
+      total: total_amount,
     });
   } catch (e) {
     return error('Error: ' + e.message, 500);
