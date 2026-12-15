@@ -67,3 +67,45 @@ export async function onRequestPost(context) {
     return error('Error: ' + e.message, 500);
   }
 }
+
+// DELETE /api/events  { event_id, force? }
+// Borra el evento completo: fotos (D1 + R2: original, vista previa, miniatura) y, con force, también sus pedidos y comprobantes.
+// Solo el fotógrafo dueño. Si hay pedidos y no viene force, responde 409 con la cantidad para que el panel pida confirmación.
+export async function onRequestDelete(context) {
+  const { request, env } = context;
+  try {
+    await ensureSchema(env);
+    const payload = await requireAuth(request, env);
+    if (!payload) return error('No autorizado', 401);
+
+    const body = await request.json().catch(() => ({}));
+    const eventId = parseInt(body.event_id, 10);
+    if (!eventId) return error('event_id requerido');
+
+    const ev = await env.DB.prepare('SELECT id, user_id FROM FotoApp_events WHERE id = ?').bind(eventId).first();
+    if (!ev) return error('Evento no encontrado', 404);
+    if (ev.user_id !== payload.sub) return error('No autorizado para este evento', 403);
+
+    const orders = (await env.DB.prepare('SELECT id, payment_screenshot FROM FotoApp_orders WHERE event_id = ?').bind(eventId).all()).results || [];
+    if (orders.length && body.force !== true) {
+      return json({ error: 'El evento tiene pedidos', needs_confirm: true, orders: orders.length }, 409);
+    }
+
+    const photos = (await env.DB.prepare('SELECT r2_key_original, r2_key_preview, thumbnail FROM FotoApp_photos WHERE event_id = ?').bind(eventId).all()).results || [];
+    const keys = new Set();
+    for (const p of photos) for (const k of [p.r2_key_original, p.r2_key_preview, p.thumbnail]) if (k && String(k).startsWith('conjoapp/')) keys.add(k);
+    for (const o of orders) if (o.payment_screenshot && String(o.payment_screenshot).startsWith('conjoapp/')) keys.add(o.payment_screenshot);
+
+    // Primero R2 (si falla, no se pierde el registro y se puede reintentar); luego la base de datos
+    const all = [...keys];
+    for (let i = 0; i < all.length; i += 500) await env.PHOTOS_BUCKET.delete(all.slice(i, i + 500));
+
+    await env.DB.prepare('DELETE FROM FotoApp_orders WHERE event_id = ?').bind(eventId).run();
+    await env.DB.prepare('DELETE FROM FotoApp_photos WHERE event_id = ?').bind(eventId).run();
+    await env.DB.prepare('DELETE FROM FotoApp_events WHERE id = ?').bind(eventId).run();
+
+    return json({ success: true, photos: photos.length, orders: orders.length, files: all.length });
+  } catch (e) {
+    return error('Error: ' + e.message, 500);
+  }
+}
