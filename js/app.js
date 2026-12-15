@@ -1,4 +1,4 @@
-/* app.js — ConjoApp landing + theme toggle */
+/* app.js — ConjoApp landing + theme + anti-capturas + back button confirm */
 const $ = (s) => document.querySelector(s);
 
 // ─── Theme ─────────────────────────────────────────────────
@@ -11,15 +11,52 @@ function setTheme(t) {
 }
 setTheme(getTheme());
 
-// ─── Anti-copia ─────────────────────────────────────────────
+// ─── Anti-capturas reforzada ───────────────────────────────
 document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'PrintScreen' || (e.ctrlKey && e.key === 'p')) {
+  const k = e.key.toLowerCase();
+  const block = e.key === 'PrintScreen' ||
+    (e.ctrlKey && (k === 'p' || k === 's' || k === 'c' || k === 'x' || k === 'u')) ||
+    (e.ctrlKey && e.shiftKey && (k === 's' || k === 'i' || k === 'j'));
+  if (block) {
     e.preventDefault();
     const b = $('#screenshotBlocker');
     if (b) { b.classList.add('active'); setTimeout(() => b.classList.remove('active'), 2000); }
+    return false;
   }
 });
+// Al ocultar la pestaña (posible screenshot), difuminar contenido
+document.addEventListener('visibilitychange', () => {
+  const grid = $('#eventsGrid');
+  if (grid) grid.style.filter = document.hidden ? 'blur(18px)' : '';
+});
+// Bloquear menú emergente en touch-hold (móvil)
+document.addEventListener('touchstart', e => {
+  if (e.target.tagName === 'IMG') { e.target.style.pointerEvents = 'none'; setTimeout(() => { e.target.style.pointerEvents = ''; }, 0); }
+}, { passive: true });
+
+// ─── Back button: confirmar antes de salir ─────────────────
+history.pushState({ app: 1 }, '', location.href);
+window.addEventListener('popstate', () => {
+  showExitConfirm();
+});
+function showExitConfirm() {
+  const modal = document.createElement('div');
+  modal.id = 'exitModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  modal.innerHTML = `<div style="background:var(--bg-card);border:1px solid var(--green);border-radius:16px;padding:28px 24px;max-width:340px;width:100%;text-align:center;">
+    <i class="fas fa-circle-question" style="font-size:2.4rem;color:var(--green);margin-bottom:14px;"></i>
+    <h3 style="color:var(--text);font-size:1.1rem;margin-bottom:8px;">¿Realmente deseas salir?</h3>
+    <p style="color:var(--text-muted);font-size:0.86rem;margin-bottom:20px;">Volverás al navegador o se cerrará la página.</p>
+    <div style="display:flex;gap:10px;">
+      <button id="exitNo" style="flex:1;background:var(--green);color:#fff;border:none;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;"><i class="fas fa-xmark"></i> No, quedarme</button>
+      <button id="exitYes" style="flex:1;background:transparent;border:1px solid var(--red);color:var(--red);padding:12px;border-radius:10px;font-weight:700;cursor:pointer;"><i class="fas fa-door-open"></i> Sí, salir</button>
+    </div></div>`;
+  document.body.appendChild(modal);
+  document.getElementById('exitNo').onclick = () => { modal.remove(); history.pushState({ app: 1 }, '', location.href); };
+  document.getElementById('exitYes').onclick = () => { modal.remove(); window.history.back(); };
+}
 
 // ─── Init ───────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {

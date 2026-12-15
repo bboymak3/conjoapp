@@ -85,13 +85,58 @@ img { -webkit-user-drag: none; user-drag: none; }
 .gallery-item.added .gallery-item-check { display: flex; }
 .watermark { position: absolute; bottom: 6px; left: 6px; color: rgba(255,255,255,0.35); font-size: 0.65rem; font-weight: 700; pointer-events: none; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
 
+/* Watermark pattern denso sobre cada foto */
+.watermark-grid {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255,255,255,0.08) 0, transparent 40px),
+    radial-gradient(circle at 80% 30%, rgba(255,255,255,0.08) 0, transparent 40px),
+    radial-gradient(circle at 40% 60%, rgba(255,255,255,0.08) 0, transparent 40px),
+    radial-gradient(circle at 70% 80%, rgba(255,255,255,0.08) 0, transparent 40px),
+    radial-gradient(circle at 10% 85%, rgba(255,255,255,0.08) 0, transparent 40px);
+}
+.watermark-grid::before, .watermark-grid::after {
+  content: '© ConjoApp'; position: absolute; color: rgba(255,255,255,0.22);
+  font-size: 0.62rem; font-weight: 800; letter-spacing: 1px;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.6); white-space: nowrap;
+  transform: rotate(-18deg); pointer-events: none;
+}
+.watermark-grid::before { top: 20%; left: 8%; }
+.watermark-grid::after { bottom: 18%; right: 8%; }
+.watermark-grid .wm-tile {
+  position: absolute; color: rgba(255,255,255,0.16);
+  font-size: 0.55rem; font-weight: 800; letter-spacing: 1px;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.5); white-space: nowrap;
+  transform: rotate(-22deg); pointer-events: none;
+}
+
 /* LIGHTBOX */
-.lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 3000; display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
+.lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 3000; display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px; touch-action: pan-y; }
 .lightbox.active { display: flex; }
-.lightbox-img { max-width: 90vw; max-height: 70vh; object-fit: contain; border-radius: 8px; }
+.lightbox-stage { position: relative; max-width: 95vw; max-height: 72vh; display: flex; align-items: center; justify-content: center; }
+.lightbox-img { max-width: 95vw; max-height: 72vh; object-fit: contain; border-radius: 8px; user-select: none; -webkit-user-drag: none; }
+.lightbox-watermark {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background-image:
+    repeating-linear-gradient(45deg, transparent, transparent 80px, rgba(255,255,255,0.05) 80px, rgba(255,255,255,0.05) 160px),
+    repeating-linear-gradient(-45deg, transparent, transparent 80px, rgba(0,168,89,0.04) 80px, rgba(0,168,89,0.04) 160px);
+}
+.lightbox-watermark::before, .lightbox-watermark::after {
+  content: '© ConjoApp — Derechos reservados'; position: absolute;
+  color: rgba(255,255,255,0.28); font-size: 0.78rem; font-weight: 800;
+  letter-spacing: 2px; text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+  white-space: nowrap; transform: rotate(-22deg);
+}
+.lightbox-watermark::before { top: 18%; left: 6%; }
+.lightbox-watermark::after { bottom: 16%; right: 6%; }
 .lightbox-info { color: #fff; text-align: center; margin-top: 12px; }
 .lightbox-price { color: var(--green); font-size: 1.4rem; font-weight: 800; }
-.lightbox-close { position: absolute; top: 14px; right: 14px; background: var(--red); color: #fff; border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; }
+.lightbox-close { position: absolute; top: 14px; right: 14px; background: var(--red); color: #fff; border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; z-index: 10; }
+.lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.6); color: #fff; border: none; width: 48px; height: 48px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+.lightbox-nav:hover { background: var(--green); }
+.lightbox-nav.prev { left: 12px; }
+.lightbox-nav.next { right: 12px; }
+.lightbox-counter { color: rgba(255,255,255,0.7); font-size: 0.82rem; margin-top: 6px; }
 .lightbox-add { background: var(--green); color: #fff; border: none; padding: 12px 28px; border-radius: 10px; font-size: 1rem; font-weight: 800; cursor: pointer; margin-top: 10px; display: flex; align-items: center; gap: 8px; }
 .lightbox-add:hover { background: var(--green-dark); }
 .lightbox-add.added { background: var(--text-muted); }

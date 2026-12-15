@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#00A859">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="/css/styles.css?v=3">
+<link rel="stylesheet" href="/css/styles.css?v=4">
 </head>
 <body>
 <div class="screenshot-blocker" id="screenshotBlocker"><div><i class="fas fa-camera-slash" style="font-size:3rem;margin-bottom:12px;"></i><p>Derechos de autor.<br>No capturas.</p></div></div>
@@ -38,10 +38,16 @@
 
 <div class="lightbox" id="lightbox">
   <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
-  <img class="lightbox-img" id="lightboxImg" src="">
+  <button class="lightbox-nav prev" onclick="navLightbox(-1)" aria-label="Anterior"><i class="fas fa-chevron-left"></i></button>
+  <button class="lightbox-nav next" onclick="navLightbox(1)" aria-label="Siguiente"><i class="fas fa-chevron-right"></i></button>
+  <div class="lightbox-stage">
+    <img class="lightbox-img" id="lightboxImg" src="" alt="Foto">
+    <div class="lightbox-watermark"></div>
+  </div>
   <div class="lightbox-info">
     <div id="lightboxDorsal" style="color:#999;margin-bottom:4px;"></div>
     <div class="lightbox-price" id="lightboxPrice">$1.00</div>
+    <div class="lightbox-counter" id="lightboxCounter"></div>
     <button class="lightbox-add" id="lightboxAdd" onclick="addToCartFromLightbox()"><i class="fas fa-cart-plus"></i> Agregar</button>
   </div>
 </div>
@@ -64,6 +70,6 @@
   </div>
 </div>
 
-<script src="/js/gallery.js?v=3"></script>
+<script src="/js/gallery.js?v=4"></script>
 </body>
 </html>
