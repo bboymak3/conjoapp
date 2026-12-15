@@ -76,10 +76,11 @@ export async function onRequestPost(context) {
 
     const photoId = result.meta.last_row_id;
 
-    // Auto-set cover si es la primera foto del evento
-    const event = await env.DB.prepare('SELECT cover_image, COUNT as c FROM FotoApp_events WHERE id = ?').bind(parseInt(eventId, 10)).first();
+    // Cover logic: si el fotógrafo marcó set_as_cover, o es la primera foto, o el evento no tiene cover
+    const setAsCover = formData.get('set_as_cover') === '1' || formData.get('set_as_cover') === 'true';
+    const event = await env.DB.prepare('SELECT cover_image FROM FotoApp_events WHERE id = ?').bind(parseInt(eventId, 10)).first();
     const count = await env.DB.prepare('SELECT COUNT(*) as c FROM FotoApp_photos WHERE event_id = ?').bind(parseInt(eventId, 10)).first();
-    if (count?.c === 1 || !event?.cover_image) {
+    if (setAsCover || count?.c === 1 || !event?.cover_image) {
       await env.DB.prepare('UPDATE FotoApp_events SET cover_image = ? WHERE id = ?')
         .bind(r2KeyPreview, parseInt(eventId, 10)).run();
     }
