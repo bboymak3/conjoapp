@@ -74,6 +74,11 @@
   <form style="background:var(--bg-card);padding:18px;border-radius:12px;margin-bottom:12px;">
     <div class="fg" style="margin:0;"><label>Selecciona evento para ver fotos</label><select id="manageEvent"></select></div>
   </form>
+  <div id="selBar" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+    <button type="button" class="btn-primary" id="selToggle" style="padding:8px 14px;font-size:0.82rem;"><i class="fas fa-check-double"></i> Seleccionar</button>
+    <button type="button" class="btn-primary" id="selAll" style="padding:8px 14px;font-size:0.82rem;display:none;">Todas</button>
+    <button type="button" class="btn-primary" id="selDel" style="padding:8px 14px;font-size:0.82rem;display:none;background:var(--red);" disabled><i class="fas fa-trash"></i> Borrar (0)</button>
+  </div>
   <div id="photosGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;"></div>
   <p id="manageHint" style="color:var(--text-muted);font-size:0.82rem;margin-top:8px;"><i class="fas fa-info-circle"></i> Toca ★ en una foto para marcarla como portada del evento.</p>
 </div>
@@ -142,22 +147,50 @@ $('#uploadForm').addEventListener('submit',async e=>{
   if($('#manageEvent').value===eventId)loadPhotos(eventId);
 });
 
+let curPhotos=[],curEventId=null,selMode=false;const selected=new Set();
+function updateSelBar(){
+  $('#selBar').style.display=curPhotos.length?'flex':'none';
+  $('#selToggle').innerHTML=selMode?'<i class="fas fa-xmark"></i> Cancelar':'<i class="fas fa-check-double"></i> Seleccionar';
+  $('#selAll').style.display=selMode?'':'none';
+  $('#selAll').textContent=selected.size===curPhotos.length?'Ninguna':'Todas';
+  const d=$('#selDel');d.style.display=selMode?'':'none';d.disabled=!selected.size;d.innerHTML='<i class="fas fa-trash"></i> Borrar ('+selected.size+')';
+  $('#manageHint').style.display=selMode?'none':'';
+}
+function renderPhotos(){
+  const eventId=curEventId,ph=curPhotos;
+  const ev=currentEvents.find(e=>String(e.id)===String(eventId));
+  const coverKey=ev?.cover_image;
+  $('#photosGrid').innerHTML=ph.map(p=>{
+    const on=selected.has(p.id);
+    const thumb=`<img src="/api/photos/serve?key=${encodeURIComponent(p.thumbnail||p.r2_key_preview)}" style="width:100%;height:100%;object-fit:cover;${selMode&&on?'opacity:.6;':''}" loading="lazy">`;
+    const label=`<div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.7));color:#fff;font-size:0.7rem;padding:4px 6px;">${p.dorsal?'#'+p.dorsal:'Foto '+p.id}</div>`;
+    if(selMode)return `<div onclick="togglePhoto(${p.id})" style="position:relative;border-radius:8px;overflow:hidden;background:var(--bg-input);aspect-ratio:1;cursor:pointer;outline:${on?'3px solid var(--green)':'none'};outline-offset:-3px;">${thumb}<div style="position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:${on?'var(--green)':'rgba(0,0,0,0.5)'};border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;">${on?'<i class="fas fa-check"></i>':''}</div>${label}</div>`;
+    return `<div style="position:relative;border-radius:8px;overflow:hidden;background:var(--bg-input);aspect-ratio:1;">${thumb}
+        ${coverKey&&(p.r2_key_preview===coverKey||p.thumbnail===coverKey)?`<div style="position:absolute;top:4px;left:4px;background:var(--green);color:#fff;font-size:0.65rem;padding:2px 6px;border-radius:4px;font-weight:700;"><i class="fas fa-star"></i> Portada</div>`:`<button onclick="setCover(${eventId},${p.id})" title="Marcar como portada" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.6);color:#fff;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:0.8rem;"><i class="fas fa-star"></i></button>`}
+        <button onclick="deletePhoto(${eventId},${p.id})" title="Borrar foto" style="position:absolute;bottom:4px;right:4px;background:rgba(220,38,38,0.9);color:#fff;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:0.8rem;"><i class="fas fa-trash"></i></button>
+        ${label}</div>`}).join('');
+  updateSelBar();
+}
+window.togglePhoto=function(id){selected.has(id)?selected.delete(id):selected.add(id);renderPhotos()};
+$('#selToggle').addEventListener('click',()=>{selMode=!selMode;selected.clear();renderPhotos()});
+$('#selAll').addEventListener('click',()=>{if(selected.size===curPhotos.length)selected.clear();else curPhotos.forEach(p=>selected.add(p.id));renderPhotos()});
+$('#selDel').addEventListener('click',async()=>{
+  const ids=[...selected];if(!ids.length)return;
+  const ok=await delReq('/api/photos',{photo_ids:ids},`¿Borrar ${ids.length} foto(s)? No se puede deshacer.`,'Hay {n} pedido(s) que incluyen estas fotos. Si las borras, esos clientes ya no podrán descargarlas. ¿Borrar de todos modos?');
+  if(!ok)return;
+  selected.clear();selMode=false;await loadEvents();loadPhotos(curEventId);
+});
+
 async function loadPhotos(eventId){
-  if(!eventId){$('#photosGrid').innerHTML='';return}
+  if(String(eventId)!==String(curEventId)){selMode=false;selected.clear()}
+  if(!eventId){curPhotos=[];curEventId=null;$('#photosGrid').innerHTML='';updateSelBar();return}
   $('#photosGrid').innerHTML='<div style="grid-column:1/-1;color:var(--text-muted);text-align:center;padding:20px;"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>';
   try{
     const r=await fetch(`/api/photos?event_id=${eventId}`);
     const d=await r.json();const ph=d.photos||[];
-    if(!ph.length){$('#photosGrid').innerHTML='<div style="grid-column:1/-1;color:var(--text-muted);text-align:center;padding:20px;">Sin fotos aún.</div>';return}
-    const ev=currentEvents.find(e=>String(e.id)===String(eventId));
-    const coverKey=ev?.cover_image;
-    $('#photosGrid').innerHTML=ph.map(p=>`
-      <div style="position:relative;border-radius:8px;overflow:hidden;background:var(--bg-input);aspect-ratio:1;">
-        <img src="/api/photos/serve?key=${encodeURIComponent(p.thumbnail||p.r2_key_preview)}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
-        ${coverKey&&(p.r2_key_preview===coverKey||p.thumbnail===coverKey)?`<div style="position:absolute;top:4px;left:4px;background:var(--green);color:#fff;font-size:0.65rem;padding:2px 6px;border-radius:4px;font-weight:700;"><i class="fas fa-star"></i> Portada</div>`:`<button onclick="setCover(${eventId},${p.id})" title="Marcar como portada" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.6);color:#fff;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:0.8rem;"><i class="fas fa-star"></i></button>`}
-        <button onclick="deletePhoto(${eventId},${p.id})" title="Borrar foto" style="position:absolute;bottom:4px;right:4px;background:rgba(220,38,38,0.9);color:#fff;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:0.8rem;"><i class="fas fa-trash"></i></button>
-        <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.7));color:#fff;font-size:0.7rem;padding:4px 6px;">${p.dorsal?'#'+p.dorsal:'Foto '+p.id}</div>
-      </div>`).join('');
+    if(!ph.length){curPhotos=[];curEventId=eventId;$('#photosGrid').innerHTML='<div style="grid-column:1/-1;color:var(--text-muted);text-align:center;padding:20px;">Sin fotos aún.</div>';updateSelBar();return}
+    curPhotos=ph;curEventId=eventId;for(const id of [...selected])if(!ph.some(p=>p.id===id))selected.delete(id);
+    renderPhotos();
   }catch(e){$('#photosGrid').innerHTML=`<div style="grid-column:1/-1;color:var(--red);text-align:center;padding:20px;">Error: ${e.message}</div>`}
 }
 
