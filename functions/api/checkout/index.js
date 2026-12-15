@@ -60,6 +60,7 @@ export async function onRequestPost(context) {
     const waPhone = whatsapp.replace(/[^0-9]/g, '');
     const waPhoneFormatted = waPhone.startsWith('0') ? '58' + waPhone : waPhone;
 
+    const panelUrl = `${new URL(request.url).origin}/admin/dashboard?pedido=${orderId}`;
     const waMsg = `Hola, soy ${client_name}. Quiero comprar ${photo_ids.length} foto(s) del evento "${event.title}":
 Fotos: ${photoList}
 Total: $${total_amount || (photo_ids.length * (event.price_per_photo || 1))} USD${discount_applied ? ` (descuento aplicado: -$${discount_applied})` : ''}
@@ -71,7 +72,9 @@ Realicé el pago móvil:
 - Teléfono: ${phone}
 - Monto: $${total_amount || (photo_ids.length * (event.price_per_photo || 1))}
 
-Adjunto el capture del comprobante. Mi WhatsApp: ${client_phone}`;
+Pedido #${orderId}
+Comprobante: ${panelUrl}
+Mi WhatsApp: ${client_phone}`;
 
     const waUrl = `https://wa.me/${waPhoneFormatted}?text=${encodeURIComponent(waMsg)}`;
 

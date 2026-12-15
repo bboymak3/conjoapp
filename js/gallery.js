@@ -193,7 +193,7 @@ async function sendOrder(){
     cart=[];localStorage.setItem('conjoapp_cart','[]');updateCartUI();
     $('#checkoutModal').classList.remove('active');$('#cartPanel').classList.remove('active');
     screenshotFile=null;
-    alert(receiptOk?'¡Pedido enviado! Tu comprobante quedó guardado. Te abriremos WhatsApp para confirmar.':'Pedido creado, pero no se pudo guardar el comprobante. Adjúntalo manualmente en WhatsApp.');
+    alert(receiptOk?'¡Pedido enviado! Tu comprobante quedó guardado. Te abriremos WhatsApp para avisar al fotógrafo.':'Pedido creado, pero no se pudo guardar el comprobante. Adjúntalo manualmente en WhatsApp.');
     if(!window.open(d.whatsapp_url,'_blank'))window.location.href=d.whatsapp_url;
   }catch(e){alert('Error: '+e.message)}
   finally{if(btn){btn.innerHTML='<i class="fab fa-whatsapp"></i> Enviar por WhatsApp';checkSend()}}

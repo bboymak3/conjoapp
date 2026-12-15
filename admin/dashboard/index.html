@@ -80,7 +80,9 @@ setTheme(getTheme());
 $('#themeBtn')?.addEventListener('click',()=>setTheme(getTheme()==='dark'?'light':'dark'));
 
 const token=localStorage.getItem('conjoapp_token');
-if(!token)window.location.href='/admin/login';
+const pedidoQ=new URLSearchParams(location.search).get('pedido');
+function goLogin(){if(pedidoQ&&/^\d+$/.test(pedidoQ))sessionStorage.setItem('conjoapp_next',pedidoQ);window.location.href='/admin/login'}
+if(!token)goLogin();
 const authH={'Authorization':'Bearer '+token};
 
 let currentEvents=[];
@@ -201,18 +203,29 @@ $('#migrateBtn').addEventListener('click',async()=>{
 });
 
 async function loadOrders(){
-  const box=$('#ordersList');
+  const box=$('#ordersList');let os=[];
   try{
-    const r=await fetch('/api/orders',{headers:authH});const d=await r.json();const os=d.orders||[];
+    const r=await fetch('/api/orders',{headers:authH});if(r.status===401){localStorage.removeItem('conjoapp_token');goLogin();return}const d=await r.json();os=d.orders||[];
     const esc=t=>String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
     box.innerHTML=os.length?os.map(o=>{let n=0;try{n=JSON.parse(o.photo_ids).length}catch(e){}
       const btn=o.payment_screenshot
         ?`<button class="btn-primary" style="padding:8px 14px;font-size:0.82rem;" onclick="viewReceipt('${encodeURIComponent(o.payment_screenshot)}')"><i class="fas fa-eye"></i> Ver comprobante</button>`
         :'<span style="color:var(--gold);font-size:0.8rem;"><i class="fas fa-triangle-exclamation"></i> Sin comprobante</span>';
-      return `<div style="background:var(--bg-card);padding:12px;border-radius:12px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:var(--text);">#${o.id} · ${esc(o.client_name)}</b><span style="color:var(--green);font-weight:700;">$${esc(o.total_amount)}</span></div><div style="color:var(--text-muted);font-size:0.8rem;margin:4px 0 8px;">${esc(o.event_title)} · ${n} foto(s) · ${esc(o.client_phone)} · ${esc(o.created_at)}</div>${btn}</div>`}).join('')
+      return `<div id="pedido-${o.id}" style="background:var(--bg-card);padding:12px;border-radius:12px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:var(--text);">#${o.id} · ${esc(o.client_name)}</b><span style="color:var(--green);font-weight:700;">$${esc(o.total_amount)}</span></div><div style="color:var(--text-muted);font-size:0.8rem;margin:4px 0 8px;">${esc(o.event_title)} · ${n} foto(s) · ${esc(o.client_phone)} · ${esc(o.created_at)}</div>${btn}</div>`}).join('')
       :'<p style="color:var(--text-muted);">Sin pedidos.</p>';
-  }catch(e){box.innerHTML='<p style="color:var(--red);">Error cargando pedidos</p>'}
+  }catch(e){box.innerHTML='<p style="color:var(--red);">Error cargando pedidos</p>';return}
+  if(pedidoQ)showPedido(pedidoQ,os);
 }
+// Enlace desde WhatsApp: resalta el pedido y muestra el comprobante en pantalla
+async function showPedido(id,os){
+  const el=document.getElementById('pedido-'+id),o=os.find(x=>String(x.id)===String(id));
+  if(!el||!o){box_note('Pedido #'+id+' no encontrado en tu cuenta.');return}
+  el.style.outline='2px solid var(--green)';el.scrollIntoView({behavior:'smooth',block:'center'});
+  if(!o.payment_screenshot)return;
+  try{const r=await fetch('/api/photos/serve?key='+encodeURIComponent(o.payment_screenshot),{headers:authH});if(!r.ok)throw 0;
+    const img=document.createElement('img');img.src=URL.createObjectURL(await r.blob());img.style.cssText='display:block;max-width:100%;max-height:70vh;margin-top:10px;border-radius:10px;pointer-events:auto;';el.appendChild(img)}catch(e){box_note('No se pudo cargar el comprobante.')}
+}
+function box_note(m){const b=$('#errBox');b.textContent=m;b.style.display='block'}
 // El comprobante es privado: se pide con el token de sesión y se muestra como blob
 window.viewReceipt=async function(k){
   const w=window.open('','_blank');
