@@ -177,12 +177,40 @@ async function sendOrder(){
   const ids=cart.map(p=>p.id),sub=cart.reduce((s,p)=>s+p.price,0);
   let disc=0;if(currentEvent?.discount_threshold&&cart.length>=currentEvent.discount_threshold)disc=sub*(currentEvent.discount_percent/100);
   const tot=sub-disc;
+  const btn=$('#checkoutSend');if(btn){btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Enviando...'}
   try{
-    const fd=new FormData();fd.append('file',screenshotFile);fd.append('event_slug',currentEvent.slug);
-    await fetch('/api/photos',{method:'POST',headers:{'Authorization':'Bearer '+(localStorage.getItem('conjoapp_token')||'')},body:fd});
-  }catch(e){}
-  const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event_id:currentEvent.id,client_name:name,client_phone:phone,photo_ids:ids,total_amount:tot,discount_applied:disc})});
-  const d=await r.json();
-  if(d.success&&d.whatsapp_url){window.open(d.whatsapp_url,'_blank');cart=[];localStorage.setItem('conjoapp_cart','[]');updateCartUI();$('#checkoutModal').classList.remove('active');$('#cartPanel').classList.remove('active');alert('Pedido enviado! El fotógrafo confirmará tu pago.')}
-  else alert('Error: '+(d.error||''));
+    const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event_id:currentEvent.id,client_name:name,client_phone:phone,photo_ids:ids,total_amount:tot,discount_applied:disc})});
+    const d=await r.json();
+    if(!d.success||!d.whatsapp_url){alert('Error: '+(d.error||''));return}
+    // Adjuntar el comprobante al pedido recién creado (order_id + token)
+    let receiptOk=false;
+    try{
+      const jpg=await compressReceipt(screenshotFile);
+      const fd=new FormData();fd.append('order_id',d.order_id);fd.append('token',d.receipt_token);fd.append('file',jpg,'comprobante.jpg');
+      const rr=await fetch('/api/checkout/receipt',{method:'POST',body:fd});
+      receiptOk=(await rr.json()).success===true;
+    }catch(e){console.error(e)}
+    cart=[];localStorage.setItem('conjoapp_cart','[]');updateCartUI();
+    $('#checkoutModal').classList.remove('active');$('#cartPanel').classList.remove('active');
+    screenshotFile=null;
+    alert(receiptOk?'¡Pedido enviado! Tu comprobante quedó guardado. Te abriremos WhatsApp para confirmar.':'Pedido creado, pero no se pudo guardar el comprobante. Adjúntalo manualmente en WhatsApp.');
+    if(!window.open(d.whatsapp_url,'_blank'))window.location.href=d.whatsapp_url;
+  }catch(e){alert('Error: '+e.message)}
+  finally{if(btn){btn.innerHTML='<i class="fab fa-whatsapp"></i> Enviar por WhatsApp';checkSend()}}
+}
+
+// Reduce la captura (suele pesar varios MB) a JPEG de máx. 1280px; JPEG funciona en todos los navegadores
+function compressReceipt(file,maxDim=1280,q=0.8){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      const sc=Math.min(1,maxDim/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      c.toBlob(b=>b?resolve(b):reject(new Error('No se pudo procesar el comprobante')),'image/jpeg',q);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Imagen de comprobante inválida'))};
+    img.src=url;
+  });
 }

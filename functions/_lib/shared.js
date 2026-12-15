@@ -165,6 +165,8 @@ export async function ensureSchema(env) {
       key TEXT PRIMARY KEY,
       value TEXT
     )`,
+    // Migración: token para que solo quien creó el pedido pueda adjuntar el comprobante
+    `ALTER TABLE FotoApp_orders ADD COLUMN receipt_token TEXT`,
   ];
   for (const sql of stmts) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* exists */ }

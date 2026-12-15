@@ -28,9 +28,11 @@ export async function onRequestPost(context) {
 
     if (!event) return error('Evento no encontrado', 404);
 
+    const receiptToken = crypto.randomUUID();
+
     // Guardar pedido en D1
     const result = await env.DB.prepare(
-      'INSERT INTO FotoApp_orders (event_id, client_name, client_phone, client_email, photo_ids, total_amount, discount_applied, status, payment_screenshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO FotoApp_orders (event_id, client_name, client_phone, client_email, photo_ids, total_amount, discount_applied, status, payment_screenshot, receipt_token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).bind(
       parseInt(event_id, 10),
       client_name,
@@ -40,7 +42,8 @@ export async function onRequestPost(context) {
       total_amount || photo_ids.length * (event.price_per_photo || 1),
       discount_applied || 0,
       'pending',
-      payment_screenshot || null
+      null,
+      receiptToken
     ).run();
 
     const orderId = result.meta.last_row_id;
@@ -75,6 +78,7 @@ Adjunto el capture del comprobante. Mi WhatsApp: ${client_phone}`;
     return json({
       success: true,
       order_id: orderId,
+      receipt_token: receiptToken,
       whatsapp_url: waUrl,
       pago_movil: { bank, account, ci, phone },
       total: total_amount || photo_ids.length * (event.price_per_photo || 1),

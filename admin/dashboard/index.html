@@ -53,6 +53,9 @@
     <button type="submit" class="btn-primary"><i class="fas fa-upload"></i> Subir</button>
   </form>
 
+  <h2 class="section-title" style="margin-top:32px;"><i class="fas fa-receipt"></i> Pedidos y comprobantes</h2>
+  <div id="ordersList" style="margin-bottom:24px;"></div>
+
   <h2 class="section-title" style="margin-top:32px;"><i class="fas fa-wand-magic-sparkles"></i> Optimizar fotos existentes</h2>
   <div style="background:var(--bg-card);padding:18px;border-radius:12px;margin-bottom:12px;">
     <p style="color:var(--text-muted);font-size:0.86rem;margin-bottom:12px;">Valida cada foto ya subida, reduce su resolución, la convierte a WebP y le hornea la marca de agua blanca (100% opaca). Reemplaza los archivos viejos. Hazlo desde Chrome o Firefox.</p>
@@ -196,6 +199,27 @@ $('#migrateBtn').addEventListener('click',async()=>{
   await loadEvents();
   if($('#manageEvent').value)loadPhotos($('#manageEvent').value);
 });
+
+async function loadOrders(){
+  const box=$('#ordersList');
+  try{
+    const r=await fetch('/api/orders',{headers:authH});const d=await r.json();const os=d.orders||[];
+    const esc=t=>String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+    box.innerHTML=os.length?os.map(o=>{let n=0;try{n=JSON.parse(o.photo_ids).length}catch(e){}
+      const btn=o.payment_screenshot
+        ?`<button class="btn-primary" style="padding:8px 14px;font-size:0.82rem;" onclick="viewReceipt('${encodeURIComponent(o.payment_screenshot)}')"><i class="fas fa-eye"></i> Ver comprobante</button>`
+        :'<span style="color:var(--gold);font-size:0.8rem;"><i class="fas fa-triangle-exclamation"></i> Sin comprobante</span>';
+      return `<div style="background:var(--bg-card);padding:12px;border-radius:12px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:var(--text);">#${o.id} · ${esc(o.client_name)}</b><span style="color:var(--green);font-weight:700;">$${esc(o.total_amount)}</span></div><div style="color:var(--text-muted);font-size:0.8rem;margin:4px 0 8px;">${esc(o.event_title)} · ${n} foto(s) · ${esc(o.client_phone)} · ${esc(o.created_at)}</div>${btn}</div>`}).join('')
+      :'<p style="color:var(--text-muted);">Sin pedidos.</p>';
+  }catch(e){box.innerHTML='<p style="color:var(--red);">Error cargando pedidos</p>'}
+}
+// El comprobante es privado: se pide con el token de sesión y se muestra como blob
+window.viewReceipt=async function(k){
+  const w=window.open('','_blank');
+  try{const r=await fetch('/api/photos/serve?key='+k,{headers:authH});if(!r.ok)throw new Error(r.status);const u=URL.createObjectURL(await r.blob());if(w)w.location.href=u;else window.location.href=u}
+  catch(e){if(w)w.close();alert('No se pudo abrir el comprobante')}
+};
+loadOrders();
 
 $('#manageEvent')?.addEventListener('change',e=>loadPhotos(e.target.value));
 loadEvents();

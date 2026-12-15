@@ -1,6 +1,6 @@
 // functions/api/photos/serve.js — Servir imagen desde R2
 // Público: solo /preview/ y /thumb/ (con marca de agua horneada).
-// Los originales limpios (/original/) requieren sesión del fotógrafo.
+// Originales limpios y comprobantes de pago requieren sesión del fotógrafo.
 import { cors, requireAuth } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
@@ -16,7 +16,11 @@ export async function onRequestGet(context) {
       return new Response('Key inválido', { status: 400 });
     }
 
-    const isOriginal = key.includes('/original/');
+    // Público: solo vistas con marca de agua. Todo lo demás (originales, comprobantes) es privado.
+    // conjoapp/{slug}/{tipo}/{archivo}: el tipo es siempre el 3er segmento
+    const kind = key.split('/')[2];
+    const isPublic = kind === 'preview' || kind === 'thumb';
+    const isOriginal = !isPublic;
     if (isOriginal) {
       const payload = await requireAuth(request, env);
       if (!payload) return new Response('No autorizado', { status: 401 });
