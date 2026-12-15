@@ -1,5 +1,5 @@
 // functions/api/delivery/file.js — Descargar el ORIGINAL limpio de una foto de un pedido pagado
-import { cors, ensureSchema, safeEqual } from '../../_lib/shared.js';
+import { cors, ensureSchema, safeEqual, serverError } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -44,6 +44,6 @@ export async function onRequestGet(context) {
     headers.set('X-Content-Type-Options', 'nosniff');
     return new Response(object.body, { headers });
   } catch (e) {
-    return new Response('Error: ' + e.message, { status: 500 });
+    return new Response('Error interno', { status: 500 });
   }
 }

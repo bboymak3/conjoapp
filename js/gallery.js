@@ -1,46 +1,26 @@
 /* gallery.js — ConjoApp: galería + carrusel + carrito + checkout + theme + anti-capturas */
-const $ = (s) => document.querySelector(s);
-let cart = JSON.parse(localStorage.getItem('conjoapp_cart') || '[]');
+let cart = (() => {
+  try {
+    return (JSON.parse(localStorage.getItem('conjoapp_cart') || '[]') || [])
+      .map(p => ({ id: Number(p.id), price: Number(p.price), preview: String(p.preview || ''), dorsal: p.dorsal ? String(p.dorsal) : '' }))
+      .filter(p => Number.isInteger(p.id) && p.id > 0 && Number.isFinite(p.price));
+  } catch (_) { return []; }
+})();
 let currentEvent = null, allPhotos = [], currentLb = null, currentLbIdx = 0;
-
-// ─── Theme ─────────────────────────────────────────────────
-function getTheme(){return localStorage.getItem('conjoapp_theme')||'dark'}
-function setTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('conjoapp_theme',t);const b=$('#themeBtn');if(b)b.innerHTML=t==='dark'?'<i class="fas fa-sun"></i>':'<i class="fas fa-moon"></i>'}
-setTheme(getTheme());
 
 // Anti-capturas: ver /js/protect.js
 
-// ─── Back button: confirmación antes de salir ──────────────
-history.pushState({app:1},'',location.href);
-window.addEventListener('popstate',e=>{
-  // Si hay lightbox o carrito abierto, cerrarlo en vez de salir
-  const lb=$('#lightbox');const cart=$('#cartPanel');const co=$('#checkoutModal');
-  if(co&&co.classList.contains('active')){co.classList.remove('active');history.pushState({app:1},'',location.href);return}
-  if(lb&&lb.classList.contains('active')){closeLightbox();history.pushState({app:1},'',location.href);return}
-  if(cart&&cart.classList.contains('active')){cart.classList.remove('active');history.pushState({app:1},'',location.href);return}
-  // Mostrar confirmación de salida
-  showExitConfirm();
-});
-function showExitConfirm(){
-  const modal=document.createElement('div');
-  modal.id='exitModal';
-  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
-  modal.innerHTML=`<div class="ios-alert">
-    <i class="fas fa-circle-question" style="font-size:2.4rem;color:var(--green);margin-bottom:14px;"></i>
-    <h3 style="color:var(--text);font-size:1.1rem;margin-bottom:8px;">¿Realmente deseas salir?</h3>
-    <p style="color:var(--text-muted);font-size:0.86rem;margin-bottom:20px;">Perderás tu carrito si no has completado la compra.</p>
-    <div class="ios-actions">
-      <button id="exitNo" class="ios-btn ios-btn-filled"><i class="fas fa-xmark"></i> No, quedarme</button>
-      <button id="exitYes" class="ios-btn ios-btn-danger"><i class="fas fa-door-open"></i> Sí, salir</button>
-    </div></div>`;
-  document.body.appendChild(modal);
-  document.getElementById('exitNo').onclick=()=>{modal.remove();history.pushState({app:1},'',location.href)};
-  document.getElementById('exitYes').onclick=()=>{modal.remove();try{window.location.href='/'}catch(e){window.location='/'}};
-}
+// ─── Botón atrás: cierra visor/carrito/pago primero; si no hay nada abierto, pide confirmación ──
+initExitConfirm('Perderás tu carrito si no has completado la compra.', () => {
+  const lb = $('#lightbox'), cp = $('#cartPanel'), co = $('#checkoutModal');
+  if (co && co.classList.contains('active')) { co.classList.remove('active'); return true; }
+  if (lb && lb.classList.contains('active')) { closeLightbox(); return true; }
+  if (cp && cp.classList.contains('active')) { cp.classList.remove('active'); return true; }
+  return false;
+}, () => { window.location.href = '/'; });
 
 // ─── Init ──────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded',()=>{
-  const tb=$('#themeBtn');if(tb)tb.addEventListener('click',()=>setTheme(getTheme()==='dark'?'light':'dark'));
   const parts=window.location.pathname.split('/').filter(Boolean);
   const slug=parts.length>=2?parts[1]:parts[0];
   if(slug&&slug!=='event')loadEvent(slug);else if(parts[0])loadEvent(parts[0]);
@@ -66,7 +46,7 @@ async function loadEvent(slug){
     const pr=await fetch(`/api/photos?event_id=${ev.id}`);
     const pd=await pr.json();allPhotos=pd.photos||[];
     renderEvent(ev,allPhotos);
-  }catch(e){$('#eventPage').innerHTML=`<div class="empty"><i class="fas fa-exclamation-triangle"></i><p>${e.message}</p></div>`}
+  }catch(e){$('#eventPage').innerHTML=`<div class="empty"><i class="fas fa-exclamation-triangle"></i><p>${esc(e.message)}</p></div>`}
 }
 
 // Respaldo: fotos antiguas sin marca horneada (aún no optimizadas) reciben una capa CSS opaca
@@ -75,12 +55,12 @@ function watermarksTile(p){return /-wm\.webp$/.test(p.r2_key_preview||'')?'':'<d
 function renderEvent(ev,photos){
   $('#eventPage').innerHTML=`
     <section class="hero" style="padding:24px 20px;">
-      <h1 style="font-size:1.3rem;">${ev.title}</h1>
-      <p style="color:var(--text-muted);font-size:0.86rem;margin-top:6px;">${ev.date||''} ${ev.location?'· '+ev.location:''} · $${ev.price_per_photo} USD/foto</p>
-      ${ev.discount_threshold?`<p style="color:var(--gold);font-size:0.82rem;margin-top:6px;"><i class="fas fa-tag"></i> ${ev.discount_threshold}+ fotos = ${ev.discount_percent}% off</p>`:''}
+      <h1 style="font-size:1.3rem;">${esc(ev.title)}</h1>
+      <p style="color:var(--text-muted);font-size:0.86rem;margin-top:6px;">${esc(ev.date||'')} ${ev.location?'· '+esc(ev.location):''} · $${esc(ev.price_per_photo)} USD/foto</p>
+      ${ev.discount_threshold?`<p style="color:var(--gold);font-size:0.82rem;margin-top:6px;"><i class="fas fa-tag"></i> ${esc(ev.discount_threshold)}+ fotos = ${esc(ev.discount_percent)}% off</p>`:''}
     </section>
     <div class="search-bar"><input type="text" class="search-input" id="searchInput" placeholder="Buscar por dorsal..." oninput="filterPhotos()"><button class="search-btn" onclick="filterPhotos()"><i class="fas fa-search"></i></button></div>
-    <div class="gallery-grid" id="galleryGrid">${photos.length?photos.map((p,i)=>`<div class="gallery-item ${isInCart(p.id)?'added':''}" onclick="openLightbox(${p.id})" data-dorsal="${p.dorsal||''}" data-idx="${i}"><img src="/api/photos/serve?key=${encodeURIComponent(p.thumbnail||p.r2_key_preview)}" alt="Foto ${p.id}" loading="lazy">${watermarksTile(p)}<div class="gallery-item-overlay"><span class="gallery-item-badge">$${p.price}</span></div><div class="gallery-item-check"><i class="fas fa-check"></i></div></div>`).join(''):'<div class="empty"><i class="fas fa-camera"></i><p>Sin fotos aún</p></div>'}</div>`;
+    <div class="gallery-grid" id="galleryGrid">${photos.length?photos.map((p,i)=>`<div class="gallery-item ${isInCart(p.id)?'added':''}" onclick="openLightbox(${p.id})" data-dorsal="${esc(p.dorsal||'')}" data-idx="${i}"><img src="/api/photos/serve?key=${encodeURIComponent(p.thumbnail||p.r2_key_preview)}" alt="Foto ${p.id}" loading="lazy">${watermarksTile(p)}<div class="gallery-item-overlay"><span class="gallery-item-badge">$${esc(p.price)}</span></div><div class="gallery-item-check"><i class="fas fa-check"></i></div></div>`).join(''):'<div class="empty"><i class="fas fa-camera"></i><p>Sin fotos aún</p></div>'}</div>`;
   const fab=$('#cartFab');if(fab)fab.classList.add('show');
 }
 
@@ -145,7 +125,7 @@ function updateCartUI(){
   if(fab)fab.classList.toggle('show',c>0);
   if(cc){cc.textContent=c;cc.classList.toggle('show',c>0)}
   const ci=$('#cartItems');
-  if(ci)ci.innerHTML=c?cart.map(p=>`<div class="cart-item"><img src="/api/photos/serve?key=${encodeURIComponent(p.preview)}" class="cart-item-img"><div class="cart-item-info"><div class="cart-item-id">#${p.id} ${p.dorsal?'('+p.dorsal+')':''}</div><div class="cart-item-price">$${p.price}</div></div><button class="cart-item-remove" onclick="removeFromCart(${p.id})">&times;</button></div>`).join(''):'<p style="color:var(--text-muted);text-align:center;padding:20px;">Vacío</p>';
+  if(ci)ci.innerHTML=c?cart.map(p=>`<div class="cart-item"><img src="/api/photos/serve?key=${encodeURIComponent(p.preview)}" class="cart-item-img"><div class="cart-item-info"><div class="cart-item-id">#${p.id} ${p.dorsal?'('+esc(p.dorsal)+')':''}</div><div class="cart-item-price">$${p.price}</div></div><button class="cart-item-remove" onclick="removeFromCart(${p.id})">&times;</button></div>`).join(''):'<p style="color:var(--text-muted);text-align:center;padding:20px;">Vacío</p>';
   const sub=cart.reduce((s,p)=>s+p.price,0);let disc=0;
   if(currentEvent?.discount_threshold&&c>=currentEvent.discount_threshold)disc=sub*(currentEvent.discount_percent/100);
   const tot=sub-disc;
@@ -167,7 +147,6 @@ function buyFromLightbox(){if(!cart.length)return;closeLightbox();openCheckout()
 function iosAlert({icon='fa-circle-check',title='',msg='',buttons=[{text:'Aceptar',primary:true}]}){
   const m=document.createElement('div');
   m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
-  const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
   m.innerHTML=`<div class="ios-alert"><i class="fas ${icon}"></i><h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="ios-actions"></div></div>`;
   const box=m.querySelector('.ios-actions');
   buttons.forEach(bt=>{
@@ -194,7 +173,7 @@ function openCheckout(){
   $('#checkoutModal').classList.add('active');
 }
 
-function handleScreenshot(e){const f=e.target.files[0];if(!f)return;screenshotFile=f;const u=$('#checkoutUpload');u.classList.add('has-file');u.innerHTML=`<i class="fas fa-check-circle"></i><p>${f.name}</p>`;checkSend()}
+function handleScreenshot(e){const f=e.target.files[0];if(!f)return;screenshotFile=f;const u=$('#checkoutUpload');u.classList.add('has-file');u.innerHTML=`<i class="fas fa-check-circle"></i><p>${esc(f.name)}</p>`;checkSend()}
 function checkSend(){const b=$('#checkoutSend');if(b)b.disabled=!($('#checkoutName').value.trim()&&$('#checkoutPhone').value.trim()&&screenshotFile)}
 
 async function sendOrder(){

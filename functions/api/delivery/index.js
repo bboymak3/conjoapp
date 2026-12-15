@@ -1,5 +1,5 @@
 // functions/api/delivery/index.js — Lista de fotos de un pedido pagado (público con token)
-import { cors, json, error, ensureSchema, safeEqual } from '../../_lib/shared.js';
+import { cors, json, error, ensureSchema, safeEqual, serverError } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -33,6 +33,6 @@ export async function onRequestGet(context) {
     const photos = (rows.results || []).map(p => ({ id: p.id, thumb: p.thumbnail || p.r2_key_preview }));
     return json({ event: order.event_title, expires_at: order.delivery_expires, photos });
   } catch (e) {
-    return error('Error: ' + e.message, 500);
+    return serverError(e);
   }
 }

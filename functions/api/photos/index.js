@@ -1,5 +1,5 @@
 // functions/api/photos/index.js — Listar fotos + subir (con auto-cover)
-import { cors, json, error, requireAuth, ensureSchema } from '../../_lib/shared.js';
+import { cors, json, error, requireAuth, ensureSchema, serverError } from '../../_lib/shared.js';
 import { readWebp, buildKeys, newBaseName, WEBP_META } from '../../_lib/photos.js';
 
 export async function onRequestOptions() {
@@ -31,7 +31,7 @@ export async function onRequestGet(context) {
 
     return json({ photos });
   } catch (e) {
-    return error('Error: ' + e.message, 500);
+    return serverError(e);
   }
 }
 
@@ -64,14 +64,17 @@ export async function onRequestPost(context) {
       return error(e.message);
     }
 
+    const dorsal = String(formData.get('dorsal') || '').trim().slice(0, 20) || null;
+    const tags = String(formData.get('tags') || '').trim().slice(0, 200) || null;
+    const priceRaw = formData.get('price') ? parseFloat(formData.get('price')) : 1.00;
+    // Un precio negativo o NaN rompería el total del pedido
+    if (!Number.isFinite(priceRaw) || priceRaw < 0 || priceRaw > 10000) return error('Precio inválido');
+    const price = priceRaw;
+
     const keys = buildKeys(event.slug, newBaseName());
     await env.PHOTOS_BUCKET.put(keys.original, original, WEBP_META);
     await env.PHOTOS_BUCKET.put(keys.preview, preview, WEBP_META);
     await env.PHOTOS_BUCKET.put(keys.thumb, thumb, WEBP_META);
-
-    const dorsal = formData.get('dorsal') || null;
-    const tags = formData.get('tags') || null;
-    const price = formData.get('price') ? parseFloat(formData.get('price')) : 1.00;
 
     const result = await env.DB.prepare(
       'INSERT INTO FotoApp_photos (event_id, r2_key_original, r2_key_preview, thumbnail, dorsal, tags, price) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -87,7 +90,7 @@ export async function onRequestPost(context) {
 
     return json({ success: true, id: photoId, preview_url: `/api/photos/serve?key=${encodeURIComponent(keys.preview)}` });
   } catch (e) {
-    return error('Error: ' + e.message, 500);
+    return serverError(e);
   }
 }
 
@@ -149,6 +152,6 @@ export async function onRequestDelete(context) {
 
     return json({ success: true, deleted: found.length, orders: affected });
   } catch (e) {
-    return error('Error: ' + e.message, 500);
+    return serverError(e);
   }
 }

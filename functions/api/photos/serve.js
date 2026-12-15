@@ -1,7 +1,7 @@
 // functions/api/photos/serve.js — Servir imagen desde R2
 // Público: solo /preview/ y /thumb/ (con marca de agua horneada).
 // Originales limpios y comprobantes de pago requieren sesión del fotógrafo.
-import { cors, requireAuth } from '../../_lib/shared.js';
+import { cors, requireAuth, serverError } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -20,8 +20,7 @@ export async function onRequestGet(context) {
     // conjoapp/{slug}/{tipo}/{archivo}: el tipo es siempre el 3er segmento
     const kind = key.split('/')[2];
     const isPublic = kind === 'preview' || kind === 'thumb';
-    const isOriginal = !isPublic;
-    if (isOriginal) {
+    if (!isPublic) {
       const payload = await requireAuth(request, env);
       if (!payload) return new Response('No autorizado', { status: 401 });
     }
@@ -31,12 +30,11 @@ export async function onRequestGet(context) {
 
     const headers = new Headers();
     object.writeHttpMetadata(headers);
-    headers.set('Cache-Control', isOriginal ? 'private, no-store' : 'public, max-age=31536000, immutable');
-    headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Cache-Control', isPublic ? 'public, max-age=31536000, immutable' : 'private, no-store');
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Content-Disposition', 'inline');
     return new Response(object.body, { headers });
   } catch (e) {
-    return new Response('Error: ' + e.message, { status: 500 });
+    return new Response('Error interno', { status: 500 });
   }
 }

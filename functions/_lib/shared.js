@@ -1,7 +1,7 @@
 // functions/_lib/shared.js — ConjoApp utilidades compartidas
+// Sin 'Access-Control-Allow-Origin': el sitio y la API son del mismo origen; otras webs no deben poder llamar a la API desde el navegador
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
@@ -18,6 +18,12 @@ export function error(message, status = 400) {
   return json({ error: message }, status);
 }
 
+// Errores inesperados: el detalle va al log de Cloudflare, no al navegador (puede revelar SQL o rutas)
+export function serverError(e) {
+  console.error('server error', e && e.message);
+  return json({ error: 'Error interno. Intenta de nuevo.' }, 500);
+}
+
 // ─── PBKDF2 password hashing ───────────────────────────────
 const enc = () => new TextEncoder();
 
@@ -31,19 +37,13 @@ export async function hashPassword(password) {
 }
 
 export async function verifyPassword(password, storedHash) {
-  if (storedHash.startsWith('pbkdf2$')) {
-    const [, iterations, saltHex, expectedHash] = storedHash.split('$');
-    const salt = new Uint8Array(saltHex.match(/.{2}/g).map(b => parseInt(b, 16)));
-    const key = await crypto.subtle.importKey('raw', enc().encode(password), { name: 'PBKDF2' }, false, ['deriveBits']);
-    const hashBuf = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: parseInt(iterations, 10), hash: 'SHA-256' }, key, 256);
-    const computedHash = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
-    return computedHash === expectedHash;
-  }
-  // Legacy SHA-256
-  const msgBuffer = enc().encode(password + 'conjoapp_salt_2026');
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-  const oldHash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-  return oldHash === storedHash;
+  if (!String(storedHash || '').startsWith('pbkdf2$')) return false;
+  const [, iterations, saltHex, expectedHash] = storedHash.split('$');
+  const salt = new Uint8Array(saltHex.match(/.{2}/g).map(b => parseInt(b, 16)));
+  const key = await crypto.subtle.importKey('raw', enc().encode(password), { name: 'PBKDF2' }, false, ['deriveBits']);
+  const hashBuf = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: parseInt(iterations, 10), hash: 'SHA-256' }, key, 256);
+  const computedHash = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return safeEqual(computedHash, expectedHash);
 }
 
 // ─── JWT ────────────────────────────────────────────────────
@@ -72,22 +72,29 @@ export async function createJWT(payload, secret) {
 }
 
 export async function verifyJWT(token, secret) {
-  if (!token) return null;
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [headerB64, payloadB64, signatureB64] = parts;
-  const data = `${headerB64}.${payloadB64}`;
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
-  let sigBase64 = signatureB64.replace(/-/g, '+').replace(/_/g, '/');
-  const sigPad = sigBase64.length % 4;
-  if (sigPad) sigBase64 += '='.repeat(4 - sigPad);
-  const sigBytes = Uint8Array.from(atob(sigBase64), c => c.charCodeAt(0));
-  const isValid = await crypto.subtle.verify('HMAC', key, sigBytes, encoder.encode(data));
-  if (!isValid) return null;
-  const payload = base64urlDecode(payloadB64);
-  if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) return null;
-  return payload;
+  try {
+    if (!token) return null;
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const [headerB64, payloadB64, signatureB64] = parts;
+    const header = base64urlDecode(headerB64);
+    if (!header || header.alg !== 'HS256') return null;
+    const data = `${headerB64}.${payloadB64}`;
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    let sigBase64 = signatureB64.replace(/-/g, '+').replace(/_/g, '/');
+    const sigPad = sigBase64.length % 4;
+    if (sigPad) sigBase64 += '='.repeat(4 - sigPad);
+    const sigBytes = Uint8Array.from(atob(sigBase64), c => c.charCodeAt(0));
+    const isValid = await crypto.subtle.verify('HMAC', key, sigBytes, encoder.encode(data));
+    if (!isValid) return null;
+    const payload = base64urlDecode(payloadB64);
+    // Todo token debe vencer: sin exp no se acepta
+    if (!payload || !payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch (_) {
+    return null;
+  }
 }
 
 export function getAuthFromRequest(request) {
@@ -96,11 +103,44 @@ export function getAuthFromRequest(request) {
   return match ? match[1] : null;
 }
 
+// Secreto para firmar sesiones. Si no hay JWT_SECRET en Pages, se genera uno aleatorio y se guarda en D1
+// (antes había uno fijo en el código: cualquiera podía fabricarse una sesión de administrador).
+let _secret = null;
+export async function getSecret(env) {
+  if (env.JWT_SECRET && String(env.JWT_SECRET).length >= 16) return env.JWT_SECRET;
+  if (_secret) return _secret;
+  await ensureSchema(env);
+  let row = await env.DB.prepare("SELECT value FROM FotoApp_settings WHERE key = 'jwt_secret'").first();
+  if (!row) {
+    const b = crypto.getRandomValues(new Uint8Array(32));
+    const v = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+    await env.DB.prepare("INSERT OR IGNORE INTO FotoApp_settings (key, value) VALUES ('jwt_secret', ?)").bind(v).run();
+    row = await env.DB.prepare("SELECT value FROM FotoApp_settings WHERE key = 'jwt_secret'").first();
+  }
+  _secret = row.value;
+  return _secret;
+}
+
 export async function requireAuth(request, env) {
   const token = getAuthFromRequest(request);
   if (!token) return null;
-  const secret = env.JWT_SECRET || 'conjoapp_default_secret_2026';
-  return await verifyJWT(token, secret);
+  return await verifyJWT(token, await getSecret(env));
+}
+
+// Límite de intentos por IP y acción (usa D1). Devuelve true si aún puede intentar.
+export async function rateLimit(env, request, action, max, windowSec) {
+  try {
+    const ip = request.headers.get('CF-Connecting-IP') || 'local';
+    const key = `${action}:${ip}`;
+    const now = Math.floor(Date.now() / 1000);
+    const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM FotoApp_rate WHERE k = ? AND ts > ?').bind(key, now - windowSec).first();
+    if (row && row.n >= max) return false;
+    await env.DB.prepare('INSERT INTO FotoApp_rate (k, ts) VALUES (?, ?)').bind(key, now).run();
+    if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM FotoApp_rate WHERE ts < ?').bind(now - 86400).run();
+    return true;
+  } catch (_) {
+    return true; // si el limitador falla, no se bloquea el servicio
+  }
 }
 
 // ─── D1 Schema con prefijo FotoApp_ ─────────────────────────
@@ -165,6 +205,8 @@ export async function ensureSchema(env) {
       key TEXT PRIMARY KEY,
       value TEXT
     )`,
+    `CREATE TABLE IF NOT EXISTS FotoApp_rate (k TEXT NOT NULL, ts INTEGER NOT NULL)`,
+    `CREATE INDEX IF NOT EXISTS idx_FotoApp_rate ON FotoApp_rate (k, ts)`,
     // Migración: token para que solo quien creó el pedido pueda adjuntar el comprobante
     `ALTER TABLE FotoApp_orders ADD COLUMN receipt_token TEXT`,
     // Entrega: token aleatorio por pedido (se crea al aprobar) y su vencimiento (epoch en segundos)

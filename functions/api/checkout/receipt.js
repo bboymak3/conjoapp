@@ -1,5 +1,5 @@
 // functions/api/checkout/receipt.js — Adjuntar comprobante de pago a un pedido (público, con token)
-import { cors, json, error, ensureSchema } from '../../_lib/shared.js';
+import { cors, json, error, ensureSchema, serverError, safeEqual, rateLimit } from '../../_lib/shared.js';
 import { sniffImage, MAX_FILE_BYTES } from '../../_lib/photos.js';
 import { sendMail, mailConfigured, esc, toBase64 } from '../../_lib/mail.js';
 
@@ -41,6 +41,9 @@ export async function onRequestPost(context) {
   try {
     await ensureSchema(env);
     if (!env.PHOTOS_BUCKET) return error('Bucket R2 no configurado', 500);
+    if (!(await rateLimit(env, request, 'receipt', 30, 3600))) return error('Demasiados intentos. Intenta más tarde.', 429);
+    // No leer cuerpos enormes: se corta antes de procesarlos
+    if (Number(request.headers.get('content-length') || 0) > MAX_FILE_BYTES + 65536) return error('El comprobante excede 8MB', 413);
 
     const fd = await request.formData();
     const orderId = parseInt(fd.get('order_id'), 10);
@@ -55,7 +58,7 @@ export async function onRequestPost(context) {
       'FROM FotoApp_orders o JOIN FotoApp_events e ON e.id = o.event_id WHERE o.id = ?'
     ).bind(orderId).first();
     // Mismo mensaje para "no existe" y "token malo": no revelar qué pedidos existen
-    if (!order || !order.receipt_token || order.receipt_token !== token) return error('Pedido no válido', 403);
+    if (!order || !order.receipt_token || !safeEqual(order.receipt_token, token)) return error('Pedido no válido', 403);
     if (order.payment_screenshot) return error('Este pedido ya tiene comprobante', 409);
 
     const buf = await file.arrayBuffer();
@@ -65,7 +68,12 @@ export async function onRequestPost(context) {
 
     const key = `conjoapp/${order.slug}/payments/order-${orderId}-${Date.now()}.${ext}`;
     await env.PHOTOS_BUCKET.put(key, buf, { httpMetadata: { contentType: mime } });
-    await env.DB.prepare('UPDATE FotoApp_orders SET payment_screenshot = ? WHERE id = ?').bind(key, orderId).run();
+    // Atómico: si dos envíos llegan a la vez, solo el primero queda guardado
+    const upd = await env.DB.prepare('UPDATE FotoApp_orders SET payment_screenshot = ? WHERE id = ? AND payment_screenshot IS NULL').bind(key, orderId).run();
+    if (upd.meta && upd.meta.changes === 0) {
+      await env.PHOTOS_BUCKET.delete(key);
+      return error('Este pedido ya tiene comprobante', 409);
+    }
 
     // Aviso por correo al fotógrafo con la captura adjunta (en segundo plano; nunca rompe el flujo)
     const notify = notifyPhotographer(env, request, order, buf, ext, mime);
@@ -74,6 +82,6 @@ export async function onRequestPost(context) {
 
     return json({ success: true });
   } catch (e) {
-    return error('Error: ' + e.message, 500);
+    return serverError(e);
   }
 }

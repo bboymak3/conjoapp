@@ -30,12 +30,12 @@
   <div id="box"><div class="loading">Cargando tus fotos...</div></div>
 </div>
 
+<script src="/js/common.js?v=1"></script>
 <script>
 (function(){
   const q = new URLSearchParams(location.search);
   const o = q.get('o'), t = q.get('t');
   const box = document.getElementById('box');
-  const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
   function fail(msg){
     box.innerHTML = '<div class="empty"><i class="fas fa-link-slash"></i><p>' + esc(msg) + '</p><p style="font-size:0.84rem;margin-top:8px;">Escríbele al fotógrafo por WhatsApp para pedir un enlace nuevo.</p></div>';
   }

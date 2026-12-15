@@ -1,5 +1,5 @@
 // functions/api/events/cover.js — Set cover_image for an event
-import { cors, json, error, requireAuth, ensureSchema } from '../../_lib/shared.js';
+import { cors, json, error, requireAuth, ensureSchema, serverError } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -30,6 +30,6 @@ export async function onRequestPost(context) {
 
     return json({ success: true, cover_image: photo.r2_key_preview });
   } catch (e) {
-    return error('Error: ' + e.message, 500);
+    return serverError(e);
   }
 }

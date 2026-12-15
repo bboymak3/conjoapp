@@ -35,12 +35,8 @@
   </div>
 </div>
 
+<script src="/js/common.js?v=1"></script>
 <script>
-const $=s=>document.querySelector(s);
-function getTheme(){return localStorage.getItem('conjoapp_theme')||'dark'}
-function setTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('conjoapp_theme',t);const b=$('#themeBtn');if(b)b.innerHTML=t==='dark'?'<i class="fas fa-sun"></i>':'<i class="fas fa-moon"></i>'}
-setTheme(getTheme());
-$('#themeBtn')?.addEventListener('click',()=>setTheme(getTheme()==='dark'?'light':'dark'));
 function dest(){const n=sessionStorage.getItem('conjoapp_next');sessionStorage.removeItem('conjoapp_next');return n&&/^\d+$/.test(n)?'/admin/dashboard?pedido='+n:'/admin/dashboard'}
 function showErr(m){const e=$('#errorMsg');e.textContent=m;e.style.display='block'}
 function showOk(m){const e=$('#setupMsg');e.textContent=m;e.style.display='block'}

@@ -83,14 +83,9 @@
   <p id="manageHint" style="color:var(--text-muted);font-size:0.82rem;margin-top:8px;"><i class="fas fa-info-circle"></i> Toca ★ en una foto para marcarla como portada del evento.</p>
 </div>
 
+<script src="/js/common.js?v=1"></script>
 <script src="/js/imgtools.js?v=6"></script>
 <script>
-const $=s=>document.querySelector(s);
-function getTheme(){return localStorage.getItem('conjoapp_theme')||'dark'}
-function setTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('conjoapp_theme',t);const b=$('#themeBtn');if(b)b.innerHTML=t==='dark'?'<i class="fas fa-sun"></i>':'<i class="fas fa-moon"></i>'}
-setTheme(getTheme());
-$('#themeBtn')?.addEventListener('click',()=>setTheme(getTheme()==='dark'?'light':'dark'));
-
 const token=localStorage.getItem('conjoapp_token');
 const pedidoQ=new URLSearchParams(location.search).get('pedido');
 function goLogin(){if(pedidoQ&&/^\d+$/.test(pedidoQ))sessionStorage.setItem('conjoapp_next',pedidoQ);window.location.href='/admin/login'}
@@ -101,8 +96,8 @@ let currentEvents=[];
 async function loadEvents(){
   const r=await fetch('/api/events',{headers:authH});const d=await r.json();const ev=d.events||[];
   currentEvents=ev;
-  $('#eventsList').innerHTML=ev.length?ev.map(e=>`<div style="background:var(--bg-card);padding:12px;border-radius:10px;margin-bottom:8px;"><div style="color:var(--green);font-size:0.78rem;font-weight:700;">${e.date||''}</div><div style="color:var(--text);font-weight:600;">${e.title}</div><div style="color:var(--text-muted);font-size:0.82rem;">$${e.price_per_photo}/foto · <a href="/event/${e.slug}" style="color:var(--green);">Ver →</a> · <button type="button" onclick="deleteEvent(${e.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:0.82rem;padding:0;"><i class="fas fa-trash"></i> Borrar evento</button></div></div>`).join(''):'<p style="color:var(--text-muted);">Sin eventos.</p>';
-  const opts=ev.map(e=>`<option value="${e.id}" data-slug="${e.slug}">${e.title}</option>`).join('');
+  $('#eventsList').innerHTML=ev.length?ev.map(e=>`<div style="background:var(--bg-card);padding:12px;border-radius:10px;margin-bottom:8px;"><div style="color:var(--green);font-size:0.78rem;font-weight:700;">${esc(e.date||'')}</div><div style="color:var(--text);font-weight:600;">${esc(e.title)}</div><div style="color:var(--text-muted);font-size:0.82rem;">$${esc(e.price_per_photo)}/foto · <a href="/event/${encodeURIComponent(e.slug)}" style="color:var(--green);">Ver →</a> · <button type="button" onclick="deleteEvent(${e.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:0.82rem;padding:0;"><i class="fas fa-trash"></i> Borrar evento</button></div></div>`).join(''):'<p style="color:var(--text-muted);">Sin eventos.</p>';
+  const opts=ev.map(e=>`<option value="${e.id}" data-slug="${esc(e.slug)}">${esc(e.title)}</option>`).join('');
   $('#uploadEvent').innerHTML=opts;
   $('#manageEvent').innerHTML='<option value="">— Selecciona —</option>'+opts;
 }
@@ -163,7 +158,7 @@ function renderPhotos(){
   $('#photosGrid').innerHTML=ph.map(p=>{
     const on=selected.has(p.id);
     const thumb=`<img src="/api/photos/serve?key=${encodeURIComponent(p.thumbnail||p.r2_key_preview)}" style="width:100%;height:100%;object-fit:cover;${selMode&&on?'opacity:.6;':''}" loading="lazy">`;
-    const label=`<div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.7));color:#fff;font-size:0.7rem;padding:4px 6px;">${p.dorsal?'#'+p.dorsal:'Foto '+p.id}</div>`;
+    const label=`<div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.7));color:#fff;font-size:0.7rem;padding:4px 6px;">${p.dorsal?'#'+esc(p.dorsal):'Foto '+p.id}</div>`;
     if(selMode)return `<div onclick="togglePhoto(${p.id})" style="position:relative;border-radius:8px;overflow:hidden;background:var(--bg-input);aspect-ratio:1;cursor:pointer;outline:${on?'3px solid var(--green)':'none'};outline-offset:-3px;">${thumb}<div style="position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:${on?'var(--green)':'rgba(0,0,0,0.5)'};border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;">${on?'<i class="fas fa-check"></i>':''}</div>${label}</div>`;
     return `<div style="position:relative;border-radius:8px;overflow:hidden;background:var(--bg-input);aspect-ratio:1;">${thumb}
         ${coverKey&&(p.r2_key_preview===coverKey||p.thumbnail===coverKey)?`<div style="position:absolute;top:4px;left:4px;background:var(--green);color:#fff;font-size:0.65rem;padding:2px 6px;border-radius:4px;font-weight:700;"><i class="fas fa-star"></i> Portada</div>`:`<button onclick="setCover(${eventId},${p.id})" title="Marcar como portada" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.6);color:#fff;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:0.8rem;"><i class="fas fa-star"></i></button>`}
@@ -271,7 +266,6 @@ async function loadOrders(){
   const box=$('#ordersList');let os=[];
   try{
     const r=await fetch('/api/orders',{headers:authH});if(r.status===401){localStorage.removeItem('conjoapp_token');goLogin();return}const d=await r.json();os=d.orders||[];
-    const esc=t=>String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
     box.innerHTML=os.length?os.map(o=>{let n=0;try{n=JSON.parse(o.photo_ids).length}catch(e){}
       const btn=o.payment_screenshot
         ?`<button class="btn-primary" style="padding:8px 14px;font-size:0.82rem;" onclick="viewReceipt('${encodeURIComponent(o.payment_screenshot)}')"><i class="fas fa-eye"></i> Ver comprobante</button>`
@@ -304,8 +298,7 @@ loadOrders();
 
 // Aceptar pedido: marca pagado, crea el enlace de entrega y ofrece enviarlo por WhatsApp
 window.approveOrder=async function(id,btn){
-  const out=document.getElementById('deliv-'+id);const esc=t=>String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
-  if(btn)btn.disabled=true;out.innerHTML='<i class="fas fa-spinner fa-spin"></i> Creando enlace...';
+  const out=document.getElementById('deliv-'+id);  if(btn)btn.disabled=true;out.innerHTML='<i class="fas fa-spinner fa-spin"></i> Creando enlace...';
   try{
     const r=await fetch('/api/orders/approve',{method:'POST',headers:{...authH,'Content-Type':'application/json'},body:JSON.stringify({order_id:id})});
     const d=await r.json();
@@ -322,7 +315,6 @@ $('#mailTestBtn').addEventListener('click',async()=>{
   out.innerHTML='<i class="fas fa-spinner fa-spin"></i> Enviando...';
   try{
     const r=await fetch('/api/orders/mail-test',{method:'POST',headers:authH});const d=await r.json();
-    const esc=t=>String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
     if(d.ok)out.innerHTML='<span style="color:var(--green);"><i class="fas fa-check-circle"></i> Enviado. Revisa tu bandeja (y spam).</span>';
     else out.innerHTML='<span style="color:var(--red);"><i class="fas fa-circle-xmark"></i> No se pudo enviar:</span><div style="color:var(--text-muted);margin-top:4px;word-break:break-word;">'+esc(d.error||'error desconocido')+'</div>';
   }catch(e){out.innerHTML='<span style="color:var(--red);">Error: '+e.message+'</span>'}

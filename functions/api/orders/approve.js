@@ -1,6 +1,6 @@
 // functions/api/orders/approve.js — Aprobar pedido (pago verificado) y crear enlace de entrega
 // Solo el fotógrafo dueño del evento. Idempotente: si ya hay enlace vigente, se reutiliza.
-import { cors, json, error, requireAuth, ensureSchema, waNumber } from '../../_lib/shared.js';
+import { cors, json, error, requireAuth, ensureSchema, waNumber, serverError } from '../../_lib/shared.js';
 import { sendMail, mailConfigured, esc } from '../../_lib/mail.js';
 
 const DAYS = 7;
@@ -75,6 +75,6 @@ export async function onRequestPost(context) {
 
     return json({ success: true, delivery_url: deliveryUrl, wa_url: waUrl, email, expires_at: expires });
   } catch (e) {
-    return error('Error: ' + e.message, 500);
+    return serverError(e);
   }
 }

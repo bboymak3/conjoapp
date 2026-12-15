@@ -1,5 +1,5 @@
 // functions/api/auth/setup.js — Crear usuario fotógrafo inicial
-import { cors, json, error, hashPassword, createJWT, ensureSchema } from '../../_lib/shared.js';
+import { cors, json, error, hashPassword, createJWT, ensureSchema, serverError, getSecret } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -28,7 +28,7 @@ export async function onRequestPost(context) {
     ).bind(email, passwordHash, name, whatsapp).run();
 
     const userId = result.meta.last_row_id;
-    const secret = env.JWT_SECRET || 'conjoapp_default_secret_2026';
+    const secret = await getSecret(env);
     const token = await createJWT({
       sub: userId, email, role: 'admin',
       exp: Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 7),
@@ -36,6 +36,6 @@ export async function onRequestPost(context) {
 
     return json({ success: true, token, user: { id: userId, email, name, whatsapp } });
   } catch (e) {
-    return error('Error: ' + e.message, 500);
+    return serverError(e);
   }
 }
