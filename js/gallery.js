@@ -163,6 +163,13 @@ function updateBuyBtn(){
 }
 function buyFromLightbox(){if(!cart.length)return;closeLightbox();openCheckout()}
 
+// Abre la app de WhatsApp. Si no se abre (no instalada) NO se carga ninguna web: se avisa aquí.
+function openWaOrder(url){
+  openWhatsApp(url,()=>iosAlert({icon:'fa-circle-exclamation',title:'No se pudo abrir WhatsApp',
+    msg:'Parece que WhatsApp no está instalado en este teléfono. Tu pedido ya quedó registrado y el fotógrafo lo recibió.',
+    buttons:[{text:'Reintentar',wa:true,onClick:()=>openWaOrder(url)},{text:'Cerrar'}]}));
+}
+
 // Ventana propia estilo iOS (reemplaza el cuadro gris del navegador alert())
 function iosAlert({icon='fa-circle-check',title='',msg='',buttons=[{text:'Aceptar',primary:true}]}){
   const m=document.createElement('div');
@@ -217,7 +224,7 @@ async function sendOrder(){
     // El botón abre WhatsApp con un toque real del usuario (así el teléfono abre la APP y no la web)
     iosAlert({icon:receiptOk?'fa-circle-check':'fa-triangle-exclamation',title:'¡Pedido enviado!',
       msg:receiptOk?'Tu comprobante quedó guardado. Toca el botón para avisarle al fotógrafo por WhatsApp.':'Tu pedido se creó, pero el comprobante no se pudo guardar. Adjúntalo a mano en el chat de WhatsApp.',
-      buttons:[{text:'Abrir WhatsApp',wa:true,onClick:()=>openWhatsApp(d.whatsapp_url)},{text:'Cerrar'}]});
+      buttons:[{text:'Abrir WhatsApp',wa:true,onClick:()=>openWaOrder(d.whatsapp_url)},{text:'Cerrar'}]});
   }catch(e){iosAlert({icon:'fa-circle-exclamation',title:'Error',msg:e.message})}
   finally{if(btn){btn.innerHTML='<i class="fab fa-whatsapp"></i> Enviar por WhatsApp';checkSend()}}
 }
