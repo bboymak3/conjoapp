@@ -260,3 +260,11 @@ button, .btn-primary, .search-btn { -webkit-tap-highlight-color: transparent; fo
 .ios-btn-filled { background: var(--green); color: #fff; }
 .ios-btn-danger { background: var(--ios-gray); color: var(--red); }
 .ios-btn-ghost { background: var(--ios-gray); color: var(--text); }
+
+/* Visor: Agregar + Comprar (N) lado a lado */
+.lightbox-actions { display: flex; gap: 10px; justify-content: center; align-items: stretch; margin-top: 10px; flex-wrap: wrap; }
+.lightbox-actions .lightbox-add { margin-top: 0; }
+.lightbox-buy { background: #FFFFFF; color: #111; border: none; padding: 15px 22px; border-radius: var(--ios-radius); font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: transform 0.12s var(--ios-ease), opacity 0.15s var(--ios-ease); }
+.lightbox-buy:active { transform: scale(0.97); opacity: 0.6; }
+.lightbox-buy:disabled { background: var(--ios-gray); color: rgba(255,255,255,0.5); cursor: not-allowed; }
+.ios-btn-wa { background: #25D366; color: #fff; }

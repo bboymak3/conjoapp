@@ -153,6 +153,27 @@ function updateCartUI(){
   const de=$('#cartDiscount');
   if(de){if(disc>0){de.textContent=`Descuento: -$${disc.toFixed(2)}`;de.classList.add('show')}else de.classList.remove('show')}
   if($('#cartBuy'))$('#cartBuy').disabled=c===0;
+  updateBuyBtn();
+}
+
+// Botón 'Comprar (N)' del visor: N = fotos en el carrito
+function updateBuyBtn(){
+  const b=$('#lightboxBuy'),l=$('#lightboxBuyLabel');if(!b||!l)return;
+  l.textContent=`Comprar (${cart.length})`;b.disabled=cart.length===0;
+}
+function buyFromLightbox(){if(!cart.length)return;closeLightbox();openCheckout()}
+
+// Ventana propia estilo iOS (reemplaza el cuadro gris del navegador alert())
+function iosAlert({icon='fa-circle-check',title='',msg='',buttons=[{text:'Aceptar',primary:true}]}){
+  const m=document.createElement('div');
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+  m.innerHTML=`<div class="ios-alert"><i class="fas ${icon}"></i><h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="ios-actions"></div></div>`;
+  const box=m.querySelector('.ios-actions');
+  buttons.forEach(bt=>{const b=document.createElement('button');b.className='ios-btn '+(bt.wa?'ios-btn-wa':bt.primary?'ios-btn-filled':'ios-btn-ghost');
+    b.innerHTML=(bt.wa?'<i class="fab fa-whatsapp"></i> ':'')+esc(bt.text);
+    b.onclick=()=>{m.remove();if(bt.onClick)bt.onClick()};box.appendChild(b)});
+  document.body.appendChild(m);
 }
 
 function removeFromCart(id){cart=cart.filter(p=>p.id!==id);localStorage.setItem('conjoapp_cart',JSON.stringify(cart));updateCartUI();if(currentLb?.id===id)renderLightbox()}
@@ -181,7 +202,7 @@ async function sendOrder(){
   try{
     const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event_id:currentEvent.id,client_name:name,client_phone:phone,client_email:($('#checkoutEmail')?.value||'').trim(),photo_ids:ids,total_amount:tot,discount_applied:disc})});
     const d=await r.json();
-    if(!d.success||!d.whatsapp_url){alert('Error: '+(d.error||''));return}
+    if(!d.success||!d.whatsapp_url){iosAlert({icon:'fa-circle-exclamation',title:'No se pudo enviar',msg:d.error||'Intenta de nuevo.'});return}
     // Adjuntar el comprobante al pedido recién creado (order_id + token)
     let receiptOk=false;
     try{
@@ -193,9 +214,11 @@ async function sendOrder(){
     cart=[];localStorage.setItem('conjoapp_cart','[]');updateCartUI();
     $('#checkoutModal').classList.remove('active');$('#cartPanel').classList.remove('active');
     screenshotFile=null;
-    alert(receiptOk?'¡Pedido enviado! Tu comprobante quedó guardado. Te abriremos WhatsApp para avisar al fotógrafo.':'Pedido creado, pero no se pudo guardar el comprobante. Adjúntalo manualmente en WhatsApp.');
-    if(!window.open(d.whatsapp_url,'_blank'))window.location.href=d.whatsapp_url;
-  }catch(e){alert('Error: '+e.message)}
+    // El botón abre WhatsApp con un toque real del usuario (así el teléfono abre la APP y no la web)
+    iosAlert({icon:receiptOk?'fa-circle-check':'fa-triangle-exclamation',title:'¡Pedido enviado!',
+      msg:receiptOk?'Tu comprobante quedó guardado. Toca el botón para avisarle al fotógrafo por WhatsApp.':'Tu pedido se creó, pero el comprobante no se pudo guardar. Adjúntalo a mano en el chat de WhatsApp.',
+      buttons:[{text:'Abrir WhatsApp',wa:true,onClick:()=>openWhatsApp(d.whatsapp_url)},{text:'Cerrar'}]});
+  }catch(e){iosAlert({icon:'fa-circle-exclamation',title:'Error',msg:e.message})}
   finally{if(btn){btn.innerHTML='<i class="fab fa-whatsapp"></i> Enviar por WhatsApp';checkSend()}}
 }
 

@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#00A859">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="/css/styles.css?v=6">
+<link rel="stylesheet" href="/css/styles.css?v=7">
 </head>
 <body>
 <div class="screenshot-blocker" id="screenshotBlocker"><div><i class="fas fa-camera-slash" style="font-size:3rem;margin-bottom:12px;"></i><p>Derechos de autor.<br>No capturas.</p></div></div>
@@ -48,7 +48,10 @@
     <div id="lightboxDorsal" style="color:#999;margin-bottom:4px;"></div>
     <div class="lightbox-price" id="lightboxPrice">$1.00</div>
     <div class="lightbox-counter" id="lightboxCounter"></div>
-    <button class="lightbox-add" id="lightboxAdd" onclick="addToCartFromLightbox()"><i class="fas fa-cart-plus"></i> Agregar</button>
+    <div class="lightbox-actions">
+      <button class="lightbox-add" id="lightboxAdd" onclick="addToCartFromLightbox()"><i class="fas fa-cart-plus"></i> Agregar</button>
+      <button class="lightbox-buy" id="lightboxBuy" onclick="buyFromLightbox()" disabled><i class="fas fa-cart-shopping"></i> <span id="lightboxBuyLabel">Comprar (0)</span></button>
+    </div>
   </div>
 </div>
 
@@ -71,7 +74,8 @@
   </div>
 </div>
 
+<script src="/js/wa.js?v=7"></script>
 <script src="/js/protect.js?v=6"></script>
-<script src="/js/gallery.js?v=6"></script>
+<script src="/js/gallery.js?v=7"></script>
 </body>
 </html>
