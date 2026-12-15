@@ -268,3 +268,5 @@ button, .btn-primary, .search-btn { -webkit-tap-highlight-color: transparent; fo
 .lightbox-buy:active { transform: scale(0.97); opacity: 0.6; }
 .lightbox-buy:disabled { background: var(--ios-gray); color: rgba(255,255,255,0.5); cursor: not-allowed; }
 .ios-btn-wa { background: #25D366; color: #fff; }
+
+a.ios-btn { text-decoration: none; text-align: center; display: block; }

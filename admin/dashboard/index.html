@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#00A859">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="/css/styles.css?v=7">
+<link rel="stylesheet" href="/css/styles.css?v=9">
 </head>
 <body>
 <nav class="navbar">
@@ -78,7 +78,6 @@
   <p id="manageHint" style="color:var(--text-muted);font-size:0.82rem;margin-top:8px;"><i class="fas fa-info-circle"></i> Toca ★ en una foto para marcarla como portada del evento.</p>
 </div>
 
-<script src="/js/wa.js?v=8"></script>
 <script src="/js/imgtools.js?v=6"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -254,8 +253,8 @@ window.approveOrder=async function(id,btn){
     const d=await r.json();
     if(!d.success)throw new Error(d.error||'No se pudo aprobar');
     const mail={sent:'<span style="color:var(--green);"><i class="fas fa-check"></i> Correo enviado al cliente.</span>',failed:'<span style="color:var(--gold);">Correo no enviado (con el plan Free solo llega a direcciones verificadas). Usa WhatsApp.</span>',not_configured:'<span style="color:var(--gold);">Correo no configurado. Usa WhatsApp.</span>',none:'<span style="color:var(--text-muted);">El cliente no dejó correo.</span>'}[d.email]||'';
-    out.innerHTML=(d.wa_url?`<a class="btn-primary" style="background:#25D366;" href="${esc(d.wa_url)}" onclick="openWhatsApp(this.href,()=>{document.getElementById('wafail-${id}').textContent='No se pudo abrir WhatsApp en este dispositivo. Copia el enlace y envíalo manualmente.'});return false;"><i class="fab fa-whatsapp"></i> Enviar fotos por WhatsApp</a>`:'<span style="color:var(--red);">El pedido no tiene un teléfono válido.</span>')+
-      `<div id="wafail-${id}" style="color:var(--gold);font-size:0.8rem;margin-top:6px;"></div><div style="margin-top:8px;font-size:0.78rem;color:var(--text-muted);word-break:break-all;">Enlace: ${esc(d.delivery_url)} <button type="button" class="btn-primary" style="padding:4px 10px;font-size:0.72rem;margin-left:4px;" onclick="navigator.clipboard.writeText('${esc(d.delivery_url)}').then(()=>this.textContent='Copiado')">Copiar</button></div><div style="margin-top:6px;font-size:0.8rem;">${mail}</div>`;
+    out.innerHTML=(d.wa_url?`<a class="btn-primary" style="background:#25D366;" href="${esc(d.wa_url)}"><i class="fab fa-whatsapp"></i> Enviar fotos por WhatsApp</a>`:'<span style="color:var(--red);">El pedido no tiene un teléfono válido.</span>')+
+      `<div style="margin-top:8px;font-size:0.78rem;color:var(--text-muted);word-break:break-all;">Enlace: ${esc(d.delivery_url)} <button type="button" class="btn-primary" style="padding:4px 10px;font-size:0.72rem;margin-left:4px;" onclick="navigator.clipboard.writeText('${esc(d.delivery_url)}').then(()=>this.textContent='Copiado')">Copiar</button></div><div style="margin-top:6px;font-size:0.8rem;">${mail}</div>`;
     if(btn){btn.disabled=false;btn.innerHTML='<i class="fas fa-rotate-right"></i> Reenviar entrega'}
   }catch(e){out.innerHTML='<span style="color:var(--red);">'+esc(e.message)+'</span>';if(btn)btn.disabled=false}
 };

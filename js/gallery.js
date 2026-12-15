@@ -163,13 +163,6 @@ function updateBuyBtn(){
 }
 function buyFromLightbox(){if(!cart.length)return;closeLightbox();openCheckout()}
 
-// Abre la app de WhatsApp. Si no se abre (no instalada) NO se carga ninguna web: se avisa aquí.
-function openWaOrder(url){
-  openWhatsApp(url,()=>iosAlert({icon:'fa-circle-exclamation',title:'No se pudo abrir WhatsApp',
-    msg:'Parece que WhatsApp no está instalado en este teléfono. Tu pedido ya quedó registrado y el fotógrafo lo recibió.',
-    buttons:[{text:'Reintentar',wa:true,onClick:()=>openWaOrder(url)},{text:'Cerrar'}]}));
-}
-
 // Ventana propia estilo iOS (reemplaza el cuadro gris del navegador alert())
 function iosAlert({icon='fa-circle-check',title='',msg='',buttons=[{text:'Aceptar',primary:true}]}){
   const m=document.createElement('div');
@@ -177,9 +170,14 @@ function iosAlert({icon='fa-circle-check',title='',msg='',buttons=[{text:'Acepta
   const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
   m.innerHTML=`<div class="ios-alert"><i class="fas ${icon}"></i><h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="ios-actions"></div></div>`;
   const box=m.querySelector('.ios-actions');
-  buttons.forEach(bt=>{const b=document.createElement('button');b.className='ios-btn '+(bt.wa?'ios-btn-wa':bt.primary?'ios-btn-filled':'ios-btn-ghost');
+  buttons.forEach(bt=>{
+    // Con href es un enlace de verdad: un toque real sobre un enlace es lo que Android entrega a la app de WhatsApp y abre el chat directo
+    const b=document.createElement(bt.href?'a':'button');
+    b.className='ios-btn '+(bt.wa?'ios-btn-wa':bt.primary?'ios-btn-filled':'ios-btn-ghost');
     b.innerHTML=(bt.wa?'<i class="fab fa-whatsapp"></i> ':'')+esc(bt.text);
-    b.onclick=()=>{m.remove();if(bt.onClick)bt.onClick()};box.appendChild(b)});
+    if(bt.href){b.href=bt.href;b.target='_self';b.rel='noopener';b.onclick=()=>{setTimeout(()=>m.remove(),400)}}
+    else b.onclick=()=>{m.remove();if(bt.onClick)bt.onClick()};
+    box.appendChild(b)});
   document.body.appendChild(m);
 }
 
@@ -223,8 +221,8 @@ async function sendOrder(){
     screenshotFile=null;
     // El botón abre WhatsApp con un toque real del usuario (así el teléfono abre la APP y no la web)
     iosAlert({icon:receiptOk?'fa-circle-check':'fa-triangle-exclamation',title:'¡Pedido enviado!',
-      msg:receiptOk?'Tu comprobante quedó guardado. Toca el botón para avisarle al fotógrafo por WhatsApp.':'Tu pedido se creó, pero el comprobante no se pudo guardar. Adjúntalo a mano en el chat de WhatsApp.',
-      buttons:[{text:'Abrir WhatsApp',wa:true,onClick:()=>openWaOrder(d.whatsapp_url)},{text:'Cerrar'}]});
+      msg:receiptOk?'Tu comprobante quedó guardado. Toca el botón para abrir el chat con el fotógrafo en WhatsApp.':'Tu pedido se creó, pero el comprobante no se pudo guardar. Adjúntalo a mano en el chat de WhatsApp.',
+      buttons:[{text:'Abrir WhatsApp',wa:true,href:d.whatsapp_url},{text:'Cerrar'}]});
   }catch(e){iosAlert({icon:'fa-circle-exclamation',title:'Error',msg:e.message})}
   finally{if(btn){btn.innerHTML='<i class="fab fa-whatsapp"></i> Enviar por WhatsApp';checkSend()}}
 }
