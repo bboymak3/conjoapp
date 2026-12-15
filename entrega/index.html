@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tus fotos — ConjoApp</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#00A859">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/styles.css?v=6">
+<style>
+  /* Aquí el cliente SÍ debe poder guardar sus fotos: no se carga protect.js */
+  body { user-select: auto; -webkit-user-select: auto; }
+  img { pointer-events: auto; }
+  .dl-card { background: var(--bg-card); border-radius: 16px; padding: 12px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+  .dl-card img { width: 96px; height: 72px; object-fit: cover; border-radius: 10px; background: var(--bg-input); }
+  .dl-card .info { flex: 1; color: var(--text); font-weight: 600; }
+  .dl-card .info small { display: block; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-logo"><i class="fas fa-camera"></i><span>Conjo<span style="color:var(--green)">App</span></span></a>
+  </div>
+</nav>
+
+<div style="max-width:560px;margin:76px auto 40px;padding:0 16px;">
+  <div id="box"><div class="loading">Cargando tus fotos...</div></div>
+</div>
+
+<script>
+(function(){
+  const q = new URLSearchParams(location.search);
+  const o = q.get('o'), t = q.get('t');
+  const box = document.getElementById('box');
+  const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+  function fail(msg){
+    box.innerHTML = '<div class="empty"><i class="fas fa-link-slash"></i><p>' + esc(msg) + '</p><p style="font-size:0.84rem;margin-top:8px;">Escríbele al fotógrafo por WhatsApp para pedir un enlace nuevo.</p></div>';
+  }
+  if (!o || !t) return fail('Enlace incompleto.');
+  fetch('/api/delivery?o=' + encodeURIComponent(o) + '&t=' + encodeURIComponent(t))
+    .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Enlace no válido o vencido'); return d; })
+    .then(d => {
+      const days = d.expires_at ? Math.max(0, Math.ceil((d.expires_at * 1000 - Date.now()) / 86400000)) : null;
+      if (!d.photos.length) return fail('Este pedido no tiene fotos.');
+      box.innerHTML =
+        '<h2 style="color:var(--text);margin-bottom:4px;">¡Gracias por tu compra! 🎉</h2>' +
+        '<p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;">' + esc(d.event) + (days !== null ? ' · el enlace vence en ' + days + ' día(s)' : '') + '</p>' +
+        d.photos.map((p, i) =>
+          '<div class="dl-card"><img src="/api/photos/serve?key=' + encodeURIComponent(p.thumb) + '" alt="Foto ' + (i + 1) + '">' +
+          '<div class="info">Foto ' + (i + 1) + '<small>Sin marca de agua</small></div>' +
+          '<a class="btn-primary" href="/api/delivery/file?o=' + encodeURIComponent(o) + '&t=' + encodeURIComponent(t) + '&p=' + p.id + '" download><i class="fas fa-download"></i> Descargar</a></div>'
+        ).join('');
+    })
+    .catch(e => fail(e.message));
+})();
+</script>
+</body>
+</html>

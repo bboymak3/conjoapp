@@ -179,7 +179,7 @@ async function sendOrder(){
   const tot=sub-disc;
   const btn=$('#checkoutSend');if(btn){btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Enviando...'}
   try{
-    const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event_id:currentEvent.id,client_name:name,client_phone:phone,photo_ids:ids,total_amount:tot,discount_applied:disc})});
+    const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event_id:currentEvent.id,client_name:name,client_phone:phone,client_email:($('#checkoutEmail')?.value||'').trim(),photo_ids:ids,total_amount:tot,discount_applied:disc})});
     const d=await r.json();
     if(!d.success||!d.whatsapp_url){alert('Error: '+(d.error||''));return}
     // Adjuntar el comprobante al pedido recién creado (order_id + token)

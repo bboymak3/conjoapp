@@ -1,5 +1,5 @@
 // functions/api/checkout/index.js — Procesar pedido → WhatsApp
-import { cors, json, error, ensureSchema, PAGO_MOVIL } from '../../_lib/shared.js';
+import { cors, json, error, ensureSchema, PAGO_MOVIL, waNumber } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -22,6 +22,12 @@ export async function onRequestPost(context) {
     if (!client_name || !client_phone) {
       return error('Nombre y teléfono del cliente son requeridos');
     }
+    // Correo opcional: si viene, debe tener forma válida
+    const emailRaw = String(body.client_email || '').trim().toLowerCase();
+    if (emailRaw && (emailRaw.length > 120 || !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(emailRaw))) {
+      return error('El correo no es válido');
+    }
+    const clientEmail = emailRaw || null;
 
     // Obtener info del evento + fotógrafo
     const event = await env.DB.prepare(
@@ -56,7 +62,7 @@ export async function onRequestPost(context) {
       parseInt(event_id, 10),
       client_name,
       client_phone,
-      body.client_email || null,
+      clientEmail,
       JSON.stringify(photo_ids),
       total_amount,
       discount_applied,
@@ -76,8 +82,8 @@ export async function onRequestPost(context) {
 
     // Construir mensaje de WhatsApp
     const photoList = photo_ids.map(id => `#foto-${id}`).join(', ');
-    const waPhone = whatsapp.replace(/[^0-9]/g, '');
-    const waPhoneFormatted = waPhone.startsWith('0') ? '58' + waPhone : waPhone;
+    // Antes se armaba "58" + "04128778803" (queda el 0 local de más). waNumber lo normaliza.
+    const waPhoneFormatted = waNumber(whatsapp);
 
     const panelUrl = `${new URL(request.url).origin}/admin/dashboard?pedido=${orderId}`;
     const waMsg = `Hola, soy ${client_name}. Quiero comprar ${photo_ids.length} foto(s) del evento "${event.title}":

@@ -167,6 +167,9 @@ export async function ensureSchema(env) {
     )`,
     // Migración: token para que solo quien creó el pedido pueda adjuntar el comprobante
     `ALTER TABLE FotoApp_orders ADD COLUMN receipt_token TEXT`,
+    // Entrega: token aleatorio por pedido (se crea al aprobar) y su vencimiento (epoch en segundos)
+    `ALTER TABLE FotoApp_orders ADD COLUMN delivery_token TEXT`,
+    `ALTER TABLE FotoApp_orders ADD COLUMN delivery_expires INTEGER`,
   ];
   for (const sql of stmts) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* exists */ }
@@ -183,6 +186,25 @@ export const PAGO_MOVIL = {
   phone: '04128778803',
   whatsapp: '04128778803',
 };
+
+// Número para wa.me: solo dígitos, con código de país y SIN el 0 inicial local.
+// 0412 877 8803 -> 584128778803 (Venezuela). Si ya viene con 58 se respeta.
+export function waNumber(raw) {
+  const d = String(raw || '').replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.startsWith('00')) return d.slice(2);
+  if (d.startsWith('0')) return '58' + d.slice(1);
+  return d;
+}
+
+// Comparación en tiempo constante para tokens
+export function safeEqual(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
 
 export function slugify(text) {
   return String(text || '')

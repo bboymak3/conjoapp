@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#00A859">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="/css/styles.css?v=5">
+<link rel="stylesheet" href="/css/styles.css?v=6">
 </head>
 <body>
 <div class="screenshot-blocker" id="screenshotBlocker"><div><i class="fas fa-camera-slash" style="font-size:3rem;margin-bottom:12px;"></i><p>Derechos de autor.<br>No capturas.</p></div></div>
@@ -64,13 +64,14 @@
       <div class="checkout-pago-row"><span class="checkout-pago-label">Teléfono:</span><span class="checkout-pago-value allow-copy">04128778803</span></div>
     </div>
     <div class="fg"><label>Tu nombre</label><input type="text" id="checkoutName" placeholder="Nombre completo"></div>
-    <div class="fg"><label>Tu WhatsApp</label><input type="text" id="checkoutPhone" placeholder="0412XXXXXXX"></div>
+    <div class="fg"><label>Tu WhatsApp</label><input type="text" id="checkoutPhone" placeholder="0412XXXXXXX" inputmode="tel"></div>
+    <div class="fg"><label>Tu correo (opcional)</label><input type="email" id="checkoutEmail" placeholder="tucorreo@ejemplo.com" autocomplete="email"></div>
     <div class="fg"><label>Capture del pago</label><div class="checkout-upload" id="checkoutUpload" onclick="document.getElementById('screenshotInput').click()"><i class="fas fa-cloud-arrow-up"></i><p>Toca para adjuntar</p></div><input type="file" id="screenshotInput" accept="image/*" style="display:none;" onchange="handleScreenshot(event)"></div>
     <button class="checkout-send" id="checkoutSend" disabled onclick="sendOrder()"><i class="fab fa-whatsapp"></i> Enviar por WhatsApp</button>
   </div>
 </div>
 
-<script src="/js/protect.js?v=5"></script>
-<script src="/js/gallery.js?v=5"></script>
+<script src="/js/protect.js?v=6"></script>
+<script src="/js/gallery.js?v=6"></script>
 </body>
 </html>

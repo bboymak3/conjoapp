@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#00A859">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="/css/styles.css?v=5">
+<link rel="stylesheet" href="/css/styles.css?v=6">
 </head>
 <body>
 <nav class="navbar">
@@ -78,7 +78,7 @@
   <p id="manageHint" style="color:var(--text-muted);font-size:0.82rem;margin-top:8px;"><i class="fas fa-info-circle"></i> Toca ★ en una foto para marcarla como portada del evento.</p>
 </div>
 
-<script src="/js/imgtools.js?v=5"></script>
+<script src="/js/imgtools.js?v=6"></script>
 <script>
 const $=s=>document.querySelector(s);
 function getTheme(){return localStorage.getItem('conjoapp_theme')||'dark'}
@@ -218,7 +218,10 @@ async function loadOrders(){
       const btn=o.payment_screenshot
         ?`<button class="btn-primary" style="padding:8px 14px;font-size:0.82rem;" onclick="viewReceipt('${encodeURIComponent(o.payment_screenshot)}')"><i class="fas fa-eye"></i> Ver comprobante</button>`
         :'<span style="color:var(--gold);font-size:0.8rem;"><i class="fas fa-triangle-exclamation"></i> Sin comprobante</span>';
-      return `<div id="pedido-${o.id}" style="background:var(--bg-card);padding:12px;border-radius:12px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:var(--text);">#${o.id} · ${esc(o.client_name)}</b><span style="color:var(--green);font-weight:700;">$${esc(o.total_amount)}</span></div><div style="color:var(--text-muted);font-size:0.8rem;margin:4px 0 8px;">${esc(o.event_title)} · ${n} foto(s) · ${esc(o.client_phone)} · ${esc(o.created_at)}</div>${btn}</div>`}).join('')
+      const paid=o.status==='paid';
+      const approve=`<button class="btn-primary" style="padding:8px 14px;font-size:0.82rem;margin-left:6px;" onclick="approveOrder(${o.id},this)"><i class="fas ${paid?'fa-rotate-right':'fa-circle-check'}"></i> ${paid?'Reenviar entrega':'Aceptar pedido y entregar'}</button>`;
+      const badge=paid?'<span style="background:var(--green);color:#fff;font-size:0.7rem;padding:2px 8px;border-radius:999px;margin-left:8px;font-weight:700;">Pagado</span>':'';
+      return `<div id="pedido-${o.id}" style="background:var(--bg-card);padding:12px;border-radius:12px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:var(--text);">#${o.id} · ${esc(o.client_name)}${badge}</b><span style="color:var(--green);font-weight:700;">$${esc(o.total_amount)}</span></div><div style="color:var(--text-muted);font-size:0.8rem;margin:4px 0 8px;">${esc(o.event_title)} · ${n} foto(s) · ${esc(o.client_phone)} · ${esc(o.created_at)}</div>${btn}${approve}<div id="deliv-${o.id}" style="margin-top:10px;"></div></div>`}).join('')
       :'<p style="color:var(--text-muted);">Sin pedidos.</p>';
   }catch(e){box.innerHTML='<p style="color:var(--red);">Error cargando pedidos</p>';return}
   if(pedidoQ)showPedido(pedidoQ,os);
@@ -240,6 +243,21 @@ window.viewReceipt=async function(k){
   catch(e){if(w)w.close();alert('No se pudo abrir el comprobante')}
 };
 loadOrders();
+
+// Aceptar pedido: marca pagado, crea el enlace de entrega y ofrece enviarlo por WhatsApp
+window.approveOrder=async function(id,btn){
+  const out=document.getElementById('deliv-'+id);const esc=t=>String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+  if(btn)btn.disabled=true;out.innerHTML='<i class="fas fa-spinner fa-spin"></i> Creando enlace...';
+  try{
+    const r=await fetch('/api/orders/approve',{method:'POST',headers:{...authH,'Content-Type':'application/json'},body:JSON.stringify({order_id:id})});
+    const d=await r.json();
+    if(!d.success)throw new Error(d.error||'No se pudo aprobar');
+    const mail={sent:'<span style="color:var(--green);"><i class="fas fa-check"></i> Correo enviado al cliente.</span>',failed:'<span style="color:var(--gold);">Correo no enviado (con el plan Free solo llega a direcciones verificadas). Usa WhatsApp.</span>',not_configured:'<span style="color:var(--gold);">Correo no configurado. Usa WhatsApp.</span>',none:'<span style="color:var(--text-muted);">El cliente no dejó correo.</span>'}[d.email]||'';
+    out.innerHTML=(d.wa_url?`<a class="btn-primary" style="background:#25D366;" href="${esc(d.wa_url)}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Enviar fotos por WhatsApp</a>`:'<span style="color:var(--red);">El pedido no tiene un teléfono válido.</span>')+
+      `<div style="margin-top:8px;font-size:0.78rem;color:var(--text-muted);word-break:break-all;">Enlace: ${esc(d.delivery_url)} <button type="button" class="btn-primary" style="padding:4px 10px;font-size:0.72rem;margin-left:4px;" onclick="navigator.clipboard.writeText('${esc(d.delivery_url)}').then(()=>this.textContent='Copiado')">Copiar</button></div><div style="margin-top:6px;font-size:0.8rem;">${mail}</div>`;
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="fas fa-rotate-right"></i> Reenviar entrega'}
+  }catch(e){out.innerHTML='<span style="color:var(--red);">'+esc(e.message)+'</span>';if(btn)btn.disabled=false}
+};
 
 $('#mailTestBtn').addEventListener('click',async()=>{
   const b=$('#mailTestBtn'),out=$('#mailTestResult');b.disabled=true;
