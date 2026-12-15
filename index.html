@@ -7,53 +7,36 @@
 <meta name="description" content="Galería de fotos deportivas y eventos. Busca, selecciona y paga con pago móvil. Recibe tus fotos por WhatsApp.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#00A859">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="/css/styles.css?v=1">
+<link rel="stylesheet" href="/css/styles.css?v=2">
 </head>
 <body>
+<div class="screenshot-blocker" id="screenshotBlocker"><div><i class="fas fa-camera-slash" style="font-size:3rem;margin-bottom:12px;"></i><p>Las fotos tienen derechos de autor.<br>No se permiten capturas.</p></div></div>
 
-<!-- ANTI SCREENSHOT -->
-<div class="screenshot-blocker" id="screenshotBlocker">
-  <div>
-    <i class="fas fa-camera-slash" style="font-size:3rem;margin-bottom:12px;"></i>
-    <p>Las fotos tienen derechos de autor.<br>No se permiten capturas de pantalla.</p>
-  </div>
-</div>
-
-<!-- NAVBAR -->
 <nav class="navbar">
   <div class="nav-container">
-    <a href="/" class="nav-logo">
-      <i class="fas fa-camera"></i>
-      <span>Conjo<span style="color:var(--green)">App</span></span>
-    </a>
-    <ul class="nav-links">
-      <li><a href="/">Eventos</a></li>
-      <li><a href="/admin/login">Fotógrafo</a></li>
-    </ul>
+    <a href="/" class="nav-logo"><i class="fas fa-camera"></i><span>Conjo<span style="color:var(--green)">App</span></span></a>
+    <div class="nav-right">
+      <ul class="nav-links"><li><a href="/">Eventos</a></li><li><a href="/admin/login">Fotógrafo</a></li></ul>
+      <button class="theme-toggle" id="themeBtn" title="Cambiar tema"><i class="fas fa-sun"></i></button>
+    </div>
   </div>
 </nav>
 
-<!-- HERO -->
 <section class="hero">
-  <h1>Tus fotos, tu <span>evento</span>, tu galoría</h1>
-  <p>Busca tus fotos por número dorsal o nombre. Agrégalas al carrito, paga con pago móvil y recíbelas por WhatsApp.</p>
+  <h1>Tus fotos, tu <span>evento</span>, tu galería</h1>
+  <p>Busca tus fotos por dorsal. Agrégalas al carrito, paga con pago móvil y recíbelas por WhatsApp.</p>
 </section>
 
-<!-- EVENTOS -->
 <section class="section">
   <div class="container">
     <h2 class="section-title"><i class="fas fa-calendar-days"></i> Eventos disponibles</h2>
-    <div class="grid grid-events" id="eventsGrid">
-      <div class="loading">Cargando eventos...</div>
-    </div>
+    <div class="grid grid-events" id="eventsGrid"><div class="loading">Cargando eventos...</div></div>
   </div>
 </section>
 
-<footer class="footer">
-  <p>&copy; <span id="year"></span> ConjoApp · Galería fotográfica con pago móvil</p>
-</footer>
-
-<script src="/js/app.js?v=1"></script>
+<footer class="footer"><p>&copy; <span id="year"></span> ConjoApp</p></footer>
+<script src="/js/app.js?v=2"></script>
 </body>
 </html>

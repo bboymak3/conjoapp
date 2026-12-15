@@ -8,103 +8,81 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#00A859">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="/css/styles.css?v=1">
+<link rel="stylesheet" href="/css/styles.css?v=2">
 </head>
 <body>
 <nav class="navbar">
   <div class="nav-container">
     <a href="/" class="nav-logo"><i class="fas fa-camera"></i><span>Conjo<span style="color:var(--green)">App</span></span></a>
-    <ul class="nav-links">
-      <li><a href="/">Ver sitio</a></li>
-      <li><button onclick="localStorage.removeItem('conjoapp_token');window.location.href='/admin/login'" style="background:none;border:none;color:var(--gray-metal);cursor:pointer;font-weight:600;">Salir</button></li>
-    </ul>
+    <div class="nav-right">
+      <ul class="nav-links"><li><a href="/">Ver sitio</a></li></ul>
+      <button class="theme-toggle" id="themeBtn" title="Tema"><i class="fas fa-sun"></i></button>
+      <button onclick="localStorage.removeItem('conjoapp_token');window.location.href='/admin/login'" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-weight:600;">Salir</button>
+    </div>
   </div>
 </nav>
 
-<div style="max-width:900px;margin:70px auto 40px;padding:0 16px;">
+<div style="max-width:800px;margin:66px auto 40px;padding:0 16px;">
   <div id="errBox" style="background:rgba(231,76,60,0.15);border:1px solid var(--red);color:var(--red);padding:10px;border-radius:8px;display:none;margin-bottom:16px;"></div>
 
-  <h2 style="color:var(--white);margin-bottom:20px;"><i class="fas fa-calendar-plus" style="color:var(--green);"></i> Crear evento</h2>
-  <form id="eventForm" style="background:var(--gray-card);padding:20px;border-radius:12px;margin-bottom:30px;">
-    <div class="checkout-form-group"><label style="color:var(--gray-metal);">Título del evento</label><input type="text" id="evTitle" required style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);"></div>
-    <div class="checkout-form-group"><label style="color:var(--gray-metal);">Fecha</label><input type="date" id="evDate" style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);"></div>
-    <div class="checkout-form-group"><label style="color:var(--gray-metal);">Lugar</label><input type="text" id="evLocation" style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);"></div>
-    <div class="checkout-form-group"><label style="color:var(--gray-metal);">Precio por foto (USD)</label><input type="number" id="evPrice" value="1" step="0.5" style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);"></div>
-    <button type="submit" class="btn-primary"><i class="fas fa-plus"></i> Crear evento</button>
+  <h2 class="section-title"><i class="fas fa-calendar-plus"></i> Crear evento</h2>
+  <form id="eventForm" style="background:var(--bg-card);padding:18px;border-radius:12px;margin-bottom:24px;">
+    <div class="fg"><label>Título</label><input type="text" id="evTitle" required></div>
+    <div class="fg"><label>Fecha</label><input type="date" id="evDate"></div>
+    <div class="fg"><label>Lugar</label><input type="text" id="evLocation"></div>
+    <div class="fg"><label>Precio/foto (USD)</label><input type="number" id="evPrice" value="1" step="0.5"></div>
+    <button type="submit" class="btn-primary"><i class="fas fa-plus"></i> Crear</button>
   </form>
 
-  <h2 style="color:var(--white);margin-bottom:20px;"><i class="fas fa-list" style="color:var(--green);"></i> Eventos</h2>
-  <div id="eventsList" style="margin-bottom:30px;"></div>
+  <h2 class="section-title"><i class="fas fa-list"></i> Eventos</h2>
+  <div id="eventsList" style="margin-bottom:24px;"></div>
 
-  <h2 style="color:var(--white);margin-bottom:20px;"><i class="fas fa-cloud-arrow-up" style="color:var(--green);"></i> Subir fotos</h2>
-  <form id="uploadForm" style="background:var(--gray-card);padding:20px;border-radius:12px;">
-    <div class="checkout-form-group"><label style="color:var(--gray-metal);">Evento</label><select id="uploadEvent" style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);"></select></div>
-    <div class="checkout-form-group"><label style="color:var(--gray-metal);">Dorsal (opcional)</label><input type="text" id="uploadDorsal" placeholder="Ej: 10" style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);"></div>
-    <div class="checkout-form-group"><label style="color:var(--gray-metal);">Fotos</label>
-      <input type="file" id="uploadFiles" accept="image/jpeg,image/png,image/webp" multiple style="width:100%;padding:12px;background:var(--gray-bg);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--white);">
-    </div>
-    <div id="uploadProgress" style="color:var(--gray-metal);font-size:0.85rem;margin-top:8px;"></div>
-    <button type="submit" class="btn-primary"><i class="fas fa-upload"></i> Subir fotos</button>
+  <h2 class="section-title"><i class="fas fa-cloud-arrow-up"></i> Subir fotos</h2>
+  <form id="uploadForm" style="background:var(--bg-card);padding:18px;border-radius:12px;">
+    <div class="fg"><label>Evento</label><select id="uploadEvent"></select></div>
+    <div class="fg"><label>Dorsal (opcional)</label><input type="text" id="uploadDorsal" placeholder="Ej: 10"></div>
+    <div class="fg"><label>Fotos (múltiple)</label><input type="file" id="uploadFiles" accept="image/jpeg,image/png,image/webp" multiple></div>
+    <div id="uploadProgress" style="color:var(--text-muted);font-size:0.82rem;margin-top:6px;"></div>
+    <button type="submit" class="btn-primary"><i class="fas fa-upload"></i> Subir</button>
   </form>
 </div>
 
 <script>
-const $ = s => document.querySelector(s);
-const token = localStorage.getItem('conjoapp_token');
-if (!token) window.location.href = '/admin/login';
-const authH = { 'Authorization': 'Bearer ' + token };
+const $=s=>document.querySelector(s);
+function getTheme(){return localStorage.getItem('conjoapp_theme')||'dark'}
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('conjoapp_theme',t);const b=$('#themeBtn');if(b)b.innerHTML=t==='dark'?'<i class="fas fa-sun"></i>':'<i class="fas fa-moon"></i>'}
+setTheme(getTheme());
+$('#themeBtn')?.addEventListener('click',()=>setTheme(getTheme()==='dark'?'light':'dark'));
 
-async function loadEvents() {
-  const res = await fetch('/api/events', { headers: authH });
-  const data = await res.json();
-  const events = data.events || [];
-  // Render list
-  $('#eventsList').innerHTML = events.length ? events.map(e => `
-    <div style="background:var(--gray-card);padding:14px;border-radius:10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
-      <div>
-        <div style="color:var(--green);font-size:0.8rem;font-weight:700;">${e.date || ''}</div>
-        <div style="color:var(--white);font-weight:600;">${e.title}</div>
-        <div style="color:var(--gray-metal);font-size:0.85rem;">$${e.price_per_photo}/foto · <a href="/event/${e.slug}" style="color:var(--green);">Ver galería →</a></div>
-      </div>
-    </div>
-  `).join('') : '<p style="color:var(--gray-metal);">Sin eventos. Crea el primero arriba.</p>';
-  // Fill select
-  $('#uploadEvent').innerHTML = events.map(e => `<option value="${e.id}" data-slug="${e.slug}">${e.title}</option>`).join('');
+const token=localStorage.getItem('conjoapp_token');
+if(!token)window.location.href='/admin/login';
+const authH={'Authorization':'Bearer '+token};
+
+async function loadEvents(){
+  const r=await fetch('/api/events',{headers:authH});const d=await r.json();const ev=d.events||[];
+  $('#eventsList').innerHTML=ev.length?ev.map(e=>`<div style="background:var(--bg-card);padding:12px;border-radius:10px;margin-bottom:8px;"><div style="color:var(--green);font-size:0.78rem;font-weight:700;">${e.date||''}</div><div style="color:var(--text);font-weight:600;">${e.title}</div><div style="color:var(--text-muted);font-size:0.82rem;">$${e.price_per_photo}/foto · <a href="/event/${e.slug}" style="color:var(--green);">Ver →</a></div></div>`).join(''):'<p style="color:var(--text-muted);">Sin eventos.</p>';
+  $('#uploadEvent').innerHTML=ev.map(e=>`<option value="${e.id}" data-slug="${e.slug}">${e.title}</option>`).join('');
 }
 
-$('#eventForm').addEventListener('submit', async e => {
+$('#eventForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const res = await fetch('/api/events', { method: 'POST', headers: { ...authH, 'Content-Type': 'application/json' }, body: JSON.stringify({
-    title: $('#evTitle').value, date: $('#evDate').value, location: $('#evLocation').value, price_per_photo: parseFloat($('#evPrice').value)
-  }) });
-  const data = await res.json();
-  if (data.success) { loadEvents(); $('#evTitle').value = ''; }
-  else { const eb = $('#errBox'); eb.textContent = data.error; eb.style.display = 'block'; }
+  const r=await fetch('/api/events',{method:'POST',headers:{...authH,'Content-Type':'application/json'},body:JSON.stringify({title:$('#evTitle').value,date:$('#evDate').value,location:$('#evLocation').value,price_per_photo:parseFloat($('#evPrice').value)})});
+  const d=await r.json();if(d.success){loadEvents();$('#evTitle').value=''}else{const b=$('#errBox');b.textContent=d.error;b.style.display='block'}
 });
 
-$('#uploadForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const files = $('#uploadFiles').files;
-  const eventId = $('#uploadEvent').value;
-  const eventSlug = $('#uploadEvent').selectedOptions[0]?.dataset.slug || 'event';
-  const dorsal = $('#uploadDorsal').value;
-  if (!files.length || !eventId) return;
-  $('#uploadProgress').textContent = `Subiendo ${files.length} fotos...`;
-  let ok = 0, fail = 0;
-  for (const file of files) {
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('event_id', eventId);
-    fd.append('event_slug', eventSlug);
-    if (dorsal) fd.append('dorsal', dorsal);
-    try {
-      const res = await fetch('/api/photos', { method: 'POST', headers: authH, body: fd });
-      const data = await res.json();
-      if (data.success) ok++; else fail++;
-    } catch (err) { fail++; }
+$('#uploadForm').addEventListener('submit',async e=>{
+  e.preventDefault();const files=$('#uploadFiles').files;const eventId=$('#uploadEvent').value;
+  const eventSlug=$('#uploadEvent').selectedOptions[0]?.dataset.slug||'event';const dorsal=$('#uploadDorsal').value;
+  if(!files.length||!eventId)return;
+  $('#uploadProgress').textContent=`Subiendo ${files.length}...`;
+  let ok=0,fail=0;
+  for(const file of files){
+    const fd=new FormData();fd.append('file',file);fd.append('event_id',eventId);fd.append('event_slug',eventSlug);
+    if(dorsal)fd.append('dorsal',dorsal);
+    try{const r=await fetch('/api/photos',{method:'POST',headers:authH,body:fd});const d=await r.json();if(d.success)ok++;else fail++}catch(e){fail++}
   }
-  $('#uploadProgress').textContent = `✓ ${ok} fotos subidas${fail ? `, ${fail} fallidas` : ''}`;
-  $('#uploadFiles').value = '';
+  $('#uploadProgress').textContent=`✓ ${ok} subidas${fail?`, ${fail} fallidas`:''}`;
+  $('#uploadFiles').value='';
 });
 
 loadEvents();
