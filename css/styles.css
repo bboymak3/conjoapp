@@ -38,7 +38,9 @@ body {
   transition: background 0.3s, color 0.3s;
 }
 
-img { -webkit-user-drag: none; user-drag: none; }
+img { -webkit-user-drag: none; user-drag: none; pointer-events: none; -webkit-touch-callout: none; }
+body, .gallery-item, .lightbox { -webkit-touch-callout: none; }
+.allow-copy, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
 /* NAVBAR */
 .navbar {
@@ -83,52 +85,19 @@ img { -webkit-user-drag: none; user-drag: none; }
 .gallery-item-badge { background: var(--green); color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
 .gallery-item-check { position: absolute; top: 6px; right: 6px; background: var(--green); color: #fff; width: 26px; height: 26px; border-radius: 50%; display: none; align-items: center; justify-content: center; font-size: 0.78rem; }
 .gallery-item.added .gallery-item-check { display: flex; }
-.watermark { position: absolute; bottom: 6px; left: 6px; color: rgba(255,255,255,0.35); font-size: 0.65rem; font-weight: 700; pointer-events: none; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
 
-/* Watermark pattern denso sobre cada foto */
-.watermark-grid {
-  position: absolute; inset: 0; pointer-events: none; z-index: 2;
-  background-image:
-    radial-gradient(circle at 20% 20%, rgba(255,255,255,0.08) 0, transparent 40px),
-    radial-gradient(circle at 80% 30%, rgba(255,255,255,0.08) 0, transparent 40px),
-    radial-gradient(circle at 40% 60%, rgba(255,255,255,0.08) 0, transparent 40px),
-    radial-gradient(circle at 70% 80%, rgba(255,255,255,0.08) 0, transparent 40px),
-    radial-gradient(circle at 10% 85%, rgba(255,255,255,0.08) 0, transparent 40px);
+/* Respaldo para fotos sin marca horneada: texto BLANCO 100% opaco en mosaico denso */
+:root {
+  --wm-tile: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='70'><text x='75' y='38' text-anchor='middle' transform='rotate(-30 75 35)' font-family='Arial,Helvetica,sans-serif' font-size='15' font-weight='800' fill='%23FFFFFF' stroke='%23000000' stroke-width='3' paint-order='stroke' stroke-linejoin='round'>© ConjoApp</text></svg>");
 }
-.watermark-grid::before, .watermark-grid::after {
-  content: '© ConjoApp'; position: absolute; color: rgba(255,255,255,0.22);
-  font-size: 0.62rem; font-weight: 800; letter-spacing: 1px;
-  text-shadow: 1px 1px 2px rgba(0,0,0,0.6); white-space: nowrap;
-  transform: rotate(-18deg); pointer-events: none;
-}
-.watermark-grid::before { top: 20%; left: 8%; }
-.watermark-grid::after { bottom: 18%; right: 8%; }
-.watermark-grid .wm-tile {
-  position: absolute; color: rgba(255,255,255,0.16);
-  font-size: 0.55rem; font-weight: 800; letter-spacing: 1px;
-  text-shadow: 1px 1px 2px rgba(0,0,0,0.5); white-space: nowrap;
-  transform: rotate(-22deg); pointer-events: none;
-}
+.watermark-grid { position: absolute; inset: 0; pointer-events: none; z-index: 2; background-image: var(--wm-tile); background-size: 110px 52px; opacity: 1; }
 
 /* LIGHTBOX */
 .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 3000; display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px; touch-action: pan-y; }
 .lightbox.active { display: flex; }
 .lightbox-stage { position: relative; max-width: 95vw; max-height: 72vh; display: flex; align-items: center; justify-content: center; }
 .lightbox-img { max-width: 95vw; max-height: 72vh; object-fit: contain; border-radius: 8px; user-select: none; -webkit-user-drag: none; }
-.lightbox-watermark {
-  position: absolute; inset: 0; pointer-events: none; z-index: 2;
-  background-image:
-    repeating-linear-gradient(45deg, transparent, transparent 80px, rgba(255,255,255,0.05) 80px, rgba(255,255,255,0.05) 160px),
-    repeating-linear-gradient(-45deg, transparent, transparent 80px, rgba(0,168,89,0.04) 80px, rgba(0,168,89,0.04) 160px);
-}
-.lightbox-watermark::before, .lightbox-watermark::after {
-  content: '© ConjoApp — Derechos reservados'; position: absolute;
-  color: rgba(255,255,255,0.28); font-size: 0.78rem; font-weight: 800;
-  letter-spacing: 2px; text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
-  white-space: nowrap; transform: rotate(-22deg);
-}
-.lightbox-watermark::before { top: 18%; left: 6%; }
-.lightbox-watermark::after { bottom: 16%; right: 6%; }
+.lightbox-watermark { position: absolute; inset: 0; pointer-events: none; z-index: 2; background-image: var(--wm-tile); background-size: 170px 80px; opacity: 1; }
 .lightbox-info { color: #fff; text-align: center; margin-top: 12px; }
 .lightbox-price { color: var(--green); font-size: 1.4rem; font-weight: 800; }
 .lightbox-close { position: absolute; top: 14px; right: 14px; background: var(--red); color: #fff; border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; z-index: 10; }
@@ -229,3 +198,65 @@ img { -webkit-user-drag: none; user-drag: none; }
   .search-bar { flex-direction: column; }
   .grid-events { grid-template-columns: 1fr; }
 }
+
+
+/* ── Protección: ocultar imágenes al perder foco / imprimir ── */
+html.shield .gallery-item img, html.shield .lightbox-img, html.shield .event-card-img, html.shield .cart-item-img, html.shield .watermark-grid, html.shield .lightbox-watermark { filter: blur(40px) brightness(0.25); }
+@media print { body { display: none !important; } }
+
+/* ═══════════ Estilo iOS ═══════════ */
+:root {
+  --ios-radius: 14px;
+  --ios-gray: rgba(120,120,128,0.24);
+  --ios-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+html { -webkit-tap-highlight-color: transparent; }
+button, .btn-primary, .search-btn { -webkit-tap-highlight-color: transparent; font-family: inherit; touch-action: manipulation; }
+
+/* Barra translúcida con blur (como UINavigationBar) */
+.navbar { background: color-mix(in srgb, var(--bg-card) 78%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 0.5px solid var(--border); }
+
+/* Botones rellenos (tinte verde) */
+.btn-primary, .cart-buy, .lightbox-add, .checkout-send, .search-btn, .ios-btn-filled {
+  border-radius: var(--ios-radius); font-weight: 600; letter-spacing: -0.2px; border: none;
+  transition: transform 0.12s var(--ios-ease), opacity 0.15s var(--ios-ease);
+}
+.btn-primary:hover, .cart-buy:hover, .lightbox-add:hover, .checkout-send:hover { filter: none; }
+.btn-primary:active, .cart-buy:active, .lightbox-add:active, .checkout-send:active, .search-btn:active, .ios-btn:active, .cart-fab:active { transform: scale(0.97); opacity: 0.6; }
+.cart-buy, .checkout-send, .lightbox-add { padding: 15px 22px; }
+.search-btn { border-radius: 10px; }
+.lightbox-add.added, .cart-buy:disabled, .checkout-send:disabled { background: var(--ios-gray); color: var(--text-muted); }
+
+/* Botones circulares translúcidos (cerrar, navegar, tema) */
+.lightbox-close, .lightbox-nav, .cart-close, .theme-toggle {
+  background: var(--ios-gray); color: var(--text); border: none; border-radius: 50%;
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  transition: transform 0.12s var(--ios-ease), opacity 0.15s var(--ios-ease);
+}
+.lightbox-close, .lightbox-nav { color: #fff; background: rgba(120,120,128,0.45); }
+.lightbox-close:hover, .lightbox-nav:hover { background: rgba(120,120,128,0.6); }
+.lightbox-close:active, .lightbox-nav:active, .cart-close:active, .theme-toggle:active { transform: scale(0.9); opacity: 0.6; }
+.lightbox-nav:active { transform: translateY(-50%) scale(0.9); }
+.cart-close { width: 30px; height: 30px; font-size: 1.1rem; line-height: 1; }
+.theme-toggle { border: none; }
+.cart-item-remove { background: var(--ios-gray); width: 28px; height: 28px; border-radius: 50%; color: var(--red); display: flex; align-items: center; justify-content: center; }
+.cart-fab { box-shadow: 0 6px 20px rgba(0,0,0,0.35); transition: transform 0.12s var(--ios-ease), opacity 0.15s; }
+
+/* Campos y tarjetas con esquinas iOS */
+.fg input, .fg select, .search-input { border-radius: 12px; border: none; background: var(--ios-gray); }
+.fg select { width: 100%; padding: 11px; color: var(--text); font-size: 0.92rem; }
+.fg input:focus, .search-input:focus { box-shadow: 0 0 0 2px var(--green); }
+.cart-panel, .checkout-box { border-radius: 20px 20px 0 0; }
+.checkout-box { border-radius: 20px; }
+.gallery-item, .event-card { border-radius: 14px; }
+
+/* Alertas y acciones estilo UIAlertController */
+.ios-alert { background: color-mix(in srgb, var(--bg-card) 92%, transparent); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); border-radius: 18px; padding: 24px 20px 16px; max-width: 300px; width: 100%; text-align: center; }
+.ios-alert h3 { color: var(--text); font-size: 1.05rem; margin-bottom: 6px; }
+.ios-alert p { color: var(--text-muted); font-size: 0.84rem; margin-bottom: 16px; }
+.ios-alert > i { font-size: 2.2rem; color: var(--green); margin-bottom: 10px; }
+.ios-actions { display: flex; flex-direction: column; gap: 8px; }
+.ios-btn { display: block; width: 100%; padding: 13px; border-radius: var(--ios-radius); border: none; font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform 0.12s var(--ios-ease), opacity 0.15s var(--ios-ease); }
+.ios-btn-filled { background: var(--green); color: #fff; }
+.ios-btn-danger { background: var(--ios-gray); color: var(--red); }
+.ios-btn-ghost { background: var(--ios-gray); color: var(--text); }

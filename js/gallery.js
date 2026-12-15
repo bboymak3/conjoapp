@@ -8,35 +8,7 @@ function getTheme(){return localStorage.getItem('conjoapp_theme')||'dark'}
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('conjoapp_theme',t);const b=$('#themeBtn');if(b)b.innerHTML=t==='dark'?'<i class="fas fa-sun"></i>':'<i class="fas fa-moon"></i>'}
 setTheme(getTheme());
 
-// ─── Anti-capturas reforzada ───────────────────────────────
-document.addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
-document.addEventListener('keydown',e=>{
-  const k=e.key.toLowerCase();
-  const blockKeys = e.key==='PrintScreen'||(e.ctrlKey&&(k==='p'||k==='s'||k==='c'||k==='x'||k==='u'))||(e.ctrlKey&&e.shiftKey&&(k==='s'||k==='i'||k==='j'));
-  if(blockKeys){
-    e.preventDefault();
-    const b=$('#screenshotBlocker');
-    if(b){b.classList.add('active');setTimeout(()=>b.classList.remove('active'),2000)}
-    return false;
-  }
-});
-// Detectar cambio de visibilidad (intento de screenshot en móvil)
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){
-    const lb=$('#lightbox');
-    if(lb&&lb.classList.contains('active')){lb.style.opacity='0.05'}
-    const grid=$('#galleryGrid');
-    if(grid)grid.style.filter='blur(20px)';
-  }else{
-    const lb=$('#lightbox');if(lb)lb.style.opacity='';
-    const grid=$('#galleryGrid');if(grid)grid.style.filter='';
-  }
-});
-// Bloquear touch-and-hold en imágenes (mobile screenshot menu)
-document.addEventListener('touchstart',e=>{
-  if(e.target.tagName==='IMG'){e.target.style.pointerEvents='none';setTimeout(()=>{e.target.style.pointerEvents=''},0)}
-},{passive:true});
+// Anti-capturas: ver /js/protect.js
 
 // ─── Back button: confirmación antes de salir ──────────────
 history.pushState({app:1},'',location.href);
@@ -53,13 +25,13 @@ function showExitConfirm(){
   const modal=document.createElement('div');
   modal.id='exitModal';
   modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
-  modal.innerHTML=`<div style="background:var(--bg-card);border:1px solid var(--green);border-radius:16px;padding:28px 24px;max-width:340px;width:100%;text-align:center;">
+  modal.innerHTML=`<div class="ios-alert">
     <i class="fas fa-circle-question" style="font-size:2.4rem;color:var(--green);margin-bottom:14px;"></i>
     <h3 style="color:var(--text);font-size:1.1rem;margin-bottom:8px;">¿Realmente deseas salir?</h3>
     <p style="color:var(--text-muted);font-size:0.86rem;margin-bottom:20px;">Perderás tu carrito si no has completado la compra.</p>
-    <div style="display:flex;gap:10px;">
-      <button id="exitNo" style="flex:1;background:var(--green);color:#fff;border:none;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;"><i class="fas fa-xmark"></i> No, quedarme</button>
-      <button id="exitYes" style="flex:1;background:transparent;border:1px solid var(--red);color:var(--red);padding:12px;border-radius:10px;font-weight:700;cursor:pointer;"><i class="fas fa-door-open"></i> Sí, salir</button>
+    <div class="ios-actions">
+      <button id="exitNo" class="ios-btn ios-btn-filled"><i class="fas fa-xmark"></i> No, quedarme</button>
+      <button id="exitYes" class="ios-btn ios-btn-danger"><i class="fas fa-door-open"></i> Sí, salir</button>
     </div></div>`;
   document.body.appendChild(modal);
   document.getElementById('exitNo').onclick=()=>{modal.remove();history.pushState({app:1},'',location.href)};
@@ -97,14 +69,8 @@ async function loadEvent(slug){
   }catch(e){$('#eventPage').innerHTML=`<div class="empty"><i class="fas fa-exclamation-triangle"></i><p>${e.message}</p></div>`}
 }
 
-function watermarksTile(){
-  // Marca de agua densa: 6 tiles "© ConjoApp" distribuidos
-  let html='<div class="watermark-grid">';
-  const positions=[['8%','12%'],['52%','8%'],['78%','40%'],['18%','48%'],['42%','72%'],['68%','78%'],['28%','22%'],['88%','62%']];
-  positions.forEach(p=>{html+=`<span class="wm-tile" style="top:${p[0]};left:${p[1]};">© ConjoApp</span>`});
-  html+='</div>';
-  return html;
-}
+// Respaldo: fotos antiguas sin marca horneada (aún no optimizadas) reciben una capa CSS opaca
+function watermarksTile(p){return /-wm\.webp$/.test(p.r2_key_preview||'')?'':'<div class="watermark-grid"></div>'}
 
 function renderEvent(ev,photos){
   $('#eventPage').innerHTML=`
@@ -114,7 +80,7 @@ function renderEvent(ev,photos){
       ${ev.discount_threshold?`<p style="color:var(--gold);font-size:0.82rem;margin-top:6px;"><i class="fas fa-tag"></i> ${ev.discount_threshold}+ fotos = ${ev.discount_percent}% off</p>`:''}
     </section>
     <div class="search-bar"><input type="text" class="search-input" id="searchInput" placeholder="Buscar por dorsal..." oninput="filterPhotos()"><button class="search-btn" onclick="filterPhotos()"><i class="fas fa-search"></i></button></div>
-    <div class="gallery-grid" id="galleryGrid">${photos.length?photos.map((p,i)=>`<div class="gallery-item ${isInCart(p.id)?'added':''}" onclick="openLightbox(${p.id})" data-dorsal="${p.dorsal||''}" data-idx="${i}"><img src="/api/photos/serve?key=${encodeURIComponent(p.thumbnail||p.r2_key_preview)}" alt="Foto ${p.id}" loading="lazy">${watermarksTile()}<div class="gallery-item-overlay"><span class="gallery-item-badge">$${p.price}</span></div><div class="gallery-item-check"><i class="fas fa-check"></i></div></div>`).join(''):'<div class="empty"><i class="fas fa-camera"></i><p>Sin fotos aún</p></div>'}</div>`;
+    <div class="gallery-grid" id="galleryGrid">${photos.length?photos.map((p,i)=>`<div class="gallery-item ${isInCart(p.id)?'added':''}" onclick="openLightbox(${p.id})" data-dorsal="${p.dorsal||''}" data-idx="${i}"><img src="/api/photos/serve?key=${encodeURIComponent(p.thumbnail||p.r2_key_preview)}" alt="Foto ${p.id}" loading="lazy">${watermarksTile(p)}<div class="gallery-item-overlay"><span class="gallery-item-badge">$${p.price}</span></div><div class="gallery-item-check"><i class="fas fa-check"></i></div></div>`).join(''):'<div class="empty"><i class="fas fa-camera"></i><p>Sin fotos aún</p></div>'}</div>`;
   const fab=$('#cartFab');if(fab)fab.classList.add('show');
 }
 
@@ -132,6 +98,7 @@ function renderLightbox(){
   const p=allPhotos[currentLbIdx];
   if(!p)return;
   currentLb=p;
+  const wm=$('.lightbox-watermark');if(wm)wm.style.display=/-wm\.webp$/.test(p.r2_key_preview||'')?'none':'';
   $('#lightboxImg').src=`/api/photos/serve?key=${encodeURIComponent(p.r2_key_preview)}`;
   $('#lightboxDorsal').textContent=p.dorsal?`Dorsal: ${p.dorsal}`:'';
   $('#lightboxPrice').textContent=`$${p.price}`;

@@ -1,7 +1,6 @@
 // functions/api/photos/index.js — Listar fotos + subir (con auto-cover)
 import { cors, json, error, requireAuth, ensureSchema } from '../../_lib/shared.js';
-
-const ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'webp'];
+import { readWebp, buildKeys, newBaseName, WEBP_META } from '../../_lib/photos.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -36,7 +35,10 @@ export async function onRequestGet(context) {
   }
 }
 
-// POST /api/photos/upload
+// POST /api/photos  (multipart)
+//   file    = original optimizado WebP, sin marca (privado)
+//   preview = WebP con marca de agua horneada (público)
+//   thumb   = miniatura WebP con marca de agua (público)
 export async function onRequestPost(context) {
   const { request, env } = context;
   try {
@@ -46,25 +48,26 @@ export async function onRequestPost(context) {
     if (!env.PHOTOS_BUCKET) return error('Bucket R2 no configurado', 500);
 
     const formData = await request.formData();
-    const file = formData.get('file');
-    if (!file) return error('Archivo requerido');
-
-    const eventId = formData.get('event_id');
+    const eventId = parseInt(formData.get('event_id'), 10);
     if (!eventId) return error('event_id requerido');
 
-    const ext = (file.name || '').split('.').pop().toLowerCase();
-    if (!ALLOWED_EXT.includes(ext)) return error(`Formato no permitido: ${ALLOWED_EXT.join(', ')}`);
+    const event = await env.DB.prepare('SELECT id, slug, user_id, cover_image FROM FotoApp_events WHERE id = ?').bind(eventId).first();
+    if (!event) return error('Evento no encontrado', 404);
+    if (event.user_id !== payload.sub) return error('No autorizado para este evento', 403);
 
-    const arrayBuffer = await file.arrayBuffer();
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const eventSlug = formData.get('event_slug') || `event-${eventId}`;
-    const r2KeyOriginal = `conjoapp/${eventSlug}/original/${filename}`;
-    const r2KeyPreview = `conjoapp/${eventSlug}/preview/${filename}`;
-    const contentType = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    let original, preview, thumb;
+    try {
+      original = await readWebp(formData, 'file');
+      preview = await readWebp(formData, 'preview');
+      thumb = await readWebp(formData, 'thumb');
+    } catch (e) {
+      return error(e.message);
+    }
 
-    // Subir original y preview (mismo archivo)
-    await env.PHOTOS_BUCKET.put(r2KeyOriginal, arrayBuffer, { httpMetadata: { contentType } });
-    await env.PHOTOS_BUCKET.put(r2KeyPreview, arrayBuffer, { httpMetadata: { contentType } });
+    const keys = buildKeys(event.slug, newBaseName());
+    await env.PHOTOS_BUCKET.put(keys.original, original, WEBP_META);
+    await env.PHOTOS_BUCKET.put(keys.preview, preview, WEBP_META);
+    await env.PHOTOS_BUCKET.put(keys.thumb, thumb, WEBP_META);
 
     const dorsal = formData.get('dorsal') || null;
     const tags = formData.get('tags') || null;
@@ -72,20 +75,17 @@ export async function onRequestPost(context) {
 
     const result = await env.DB.prepare(
       'INSERT INTO FotoApp_photos (event_id, r2_key_original, r2_key_preview, thumbnail, dorsal, tags, price) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    ).bind(parseInt(eventId, 10), r2KeyOriginal, r2KeyPreview, r2KeyPreview, dorsal, tags, price).run();
+    ).bind(eventId, keys.original, keys.preview, keys.thumb, dorsal, tags, price).run();
 
     const photoId = result.meta.last_row_id;
 
-    // Cover logic: si el fotógrafo marcó set_as_cover, o es la primera foto, o el evento no tiene cover
+    // Portada: si el fotógrafo lo pidió o el evento aún no tiene
     const setAsCover = formData.get('set_as_cover') === '1' || formData.get('set_as_cover') === 'true';
-    const event = await env.DB.prepare('SELECT cover_image FROM FotoApp_events WHERE id = ?').bind(parseInt(eventId, 10)).first();
-    const count = await env.DB.prepare('SELECT COUNT(*) as c FROM FotoApp_photos WHERE event_id = ?').bind(parseInt(eventId, 10)).first();
-    if (setAsCover || count?.c === 1 || !event?.cover_image) {
-      await env.DB.prepare('UPDATE FotoApp_events SET cover_image = ? WHERE id = ?')
-        .bind(r2KeyPreview, parseInt(eventId, 10)).run();
+    if (setAsCover || !event.cover_image) {
+      await env.DB.prepare('UPDATE FotoApp_events SET cover_image = ? WHERE id = ?').bind(keys.thumb, eventId).run();
     }
 
-    return json({ success: true, id: photoId, preview_url: `/api/photos/serve?key=${encodeURIComponent(r2KeyPreview)}` });
+    return json({ success: true, id: photoId, preview_url: `/api/photos/serve?key=${encodeURIComponent(keys.preview)}` });
   } catch (e) {
     return error('Error: ' + e.message, 500);
   }
