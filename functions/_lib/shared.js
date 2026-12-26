@@ -124,7 +124,44 @@ export async function getSecret(env) {
 export async function requireAuth(request, env) {
   const token = getAuthFromRequest(request);
   if (!token) return null;
-  return await verifyJWT(token, await getSecret(env));
+  const payload = await verifyJWT(token, await getSecret(env));
+  if (!payload) return null;
+  // Si se restableció el acceso (enlace de bienvenida / cambio de contraseña), las sesiones anteriores dejan de valer
+  const row = await env.DB.prepare("SELECT value FROM FotoApp_settings WHERE key = 'sessions_valid_after'").first();
+  if (row && (payload.ims || 0) < Number(row.value)) return null; // ims = momento de emisión en milisegundos
+  return payload;
+}
+
+// Crea la sesión (7 días) del usuario
+export async function issueToken(env, user) {
+  const now = Math.floor(Date.now() / 1000);
+  return await createJWT({ sub: user.id, email: user.email, iat: now, ims: Date.now(), exp: now + 60 * 60 * 24 * 7 }, await getSecret(env));
+}
+
+// Cierra todas las sesiones emitidas antes de este momento
+export async function invalidateSessions(env) {
+  const now = String(Date.now());
+  await env.DB.prepare("INSERT INTO FotoApp_settings (key, value) VALUES ('sessions_valid_after', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(now).run();
+}
+
+// Limpia y valida los datos de pago móvil / contacto que escribe el fotógrafo
+export function cleanPago(b) {
+  const t = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+  const out = {
+    bank: t(b.bank, 60), account: t(b.account, 30), ci: t(b.ci, 20),
+    phone: t(b.phone, 20), whatsapp: t(b.whatsapp, 20),
+  };
+  if (!out.bank || !out.account || !out.ci || !out.phone || !out.whatsapp) return { error: 'Completa banco, cuenta, cédula, teléfono de pago móvil y WhatsApp' };
+  if (!/^[0-9 -]{8,30}$/.test(out.account)) return { error: 'La cuenta solo lleva números' };
+  if (!/^[A-Za-z]?-?[0-9]{5,12}$/.test(out.ci)) return { error: 'La cédula no es válida (ej. V-12345678)' };
+  if (!/^[0-9+ -]{7,20}$/.test(out.phone) || !/^[0-9+ -]{7,20}$/.test(out.whatsapp)) return { error: 'Teléfono o WhatsApp no válido' };
+  return { value: out };
+}
+
+// Usuario: nombre de acceso (puede ser un correo o cualquier nombre sin espacios)
+export function cleanUsername(v) {
+  const u = String(v || '').trim().toLowerCase();
+  return /^[a-z0-9._@+-]{3,60}$/.test(u) ? u : null;
 }
 
 // Límite de intentos por IP y acción (usa D1). Devuelve true si aún puede intentar.
@@ -154,11 +191,11 @@ export async function ensureSchema(env) {
       email TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
       name TEXT,
-      whatsapp TEXT NOT NULL DEFAULT '56900000000',
-      pago_movil_bank TEXT DEFAULT 'Banco de Venezuela',
-      pago_movil_account TEXT DEFAULT '01020301836830000',
-      pago_movil_ci TEXT DEFAULT '30183683',
-      pago_movil_phone TEXT DEFAULT '04128778803',
+      whatsapp TEXT NOT NULL DEFAULT '',
+      pago_movil_bank TEXT DEFAULT '',
+      pago_movil_account TEXT DEFAULT '',
+      pago_movil_ci TEXT DEFAULT '',
+      pago_movil_phone TEXT DEFAULT '',
       created_at TEXT DEFAULT (datetime('now'))
     )`,
     `CREATE TABLE IF NOT EXISTS FotoApp_events (
@@ -220,14 +257,6 @@ export async function ensureSchema(env) {
 }
 
 // ─── Pago Móvil config del fotógrafo ────────────────────────
-export const PAGO_MOVIL = {
-  bank: 'Banco de Venezuela',
-  bank_code: '0102',
-  account: '01020301836830000',
-  ci: '30183683',
-  phone: '04128778803',
-  whatsapp: '04128778803',
-};
 
 // Número para wa.me: solo dígitos, con código de país y SIN el 0 inicial local.
 // 0412 877 8803 -> 584128778803 (Venezuela). Si ya viene con 58 se respeta.

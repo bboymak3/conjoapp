@@ -53,6 +53,27 @@
     <button type="submit" class="btn-primary"><i class="fas fa-upload"></i> Subir</button>
   </form>
 
+  <h2 class="section-title" style="margin-top:32px;"><i class="fas fa-id-card"></i> Mi cuenta y pago móvil</h2>
+  <form id="profileForm" style="background:var(--bg-card);padding:18px;border-radius:12px;margin-bottom:12px;">
+    <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:10px;">Estos datos se los mostramos a tus clientes al pagar.</p>
+    <div class="fg"><label>Nombre</label><input type="text" id="pfName" maxlength="60" required></div>
+    <div class="fg"><label>Banco</label><input type="text" id="pfBank" maxlength="60" required></div>
+    <div class="fg"><label>Cuenta</label><input type="text" id="pfAccount" inputmode="numeric" maxlength="30" required></div>
+    <div class="fg"><label>Cédula (ej. V-12345678)</label><input type="text" id="pfCi" maxlength="20" required></div>
+    <div class="fg"><label>Teléfono de pago móvil</label><input type="tel" id="pfPhone" maxlength="20" required></div>
+    <div class="fg"><label>WhatsApp (donde recibes los pedidos)</label><input type="tel" id="pfWa" maxlength="20" required></div>
+    <button type="submit" class="btn-primary"><i class="fas fa-floppy-disk"></i> Guardar datos</button>
+    <span id="pfMsg" style="margin-left:10px;font-size:0.82rem;"></span>
+  </form>
+  <form id="accountForm" style="background:var(--bg-card);padding:18px;border-radius:12px;margin-bottom:12px;" autocomplete="off">
+    <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:10px;">Para cambiar tu usuario o contraseña escribe la contraseña actual. Deja en blanco lo que no quieras cambiar.</p>
+    <div class="fg"><label>Usuario</label><input type="text" id="acUser" maxlength="60" autocapitalize="none"></div>
+    <div class="fg"><label>Contraseña nueva (mín. 8)</label><input type="password" id="acNew" autocomplete="new-password"></div>
+    <div class="fg"><label>Contraseña actual</label><input type="password" id="acCur" autocomplete="current-password" required></div>
+    <button type="submit" class="btn-primary"><i class="fas fa-key"></i> Cambiar acceso</button>
+    <span id="acMsg" style="margin-left:10px;font-size:0.82rem;"></span>
+  </form>
+
   <h2 class="section-title" style="margin-top:32px;"><i class="fas fa-receipt"></i> Pedidos y comprobantes</h2>
   <div id="ordersList" style="margin-bottom:24px;"></div>
 
@@ -322,6 +343,30 @@ $('#mailTestBtn').addEventListener('click',async()=>{
 });
 
 $('#manageEvent')?.addEventListener('change',e=>loadPhotos(e.target.value));
+
+// ─── Mi cuenta y pago móvil ───────────────────────────────
+function pfSay(id,ok,m){const e=$(id);e.style.color=ok?'var(--green)':'var(--red)';e.textContent=m}
+async function loadProfile(){
+  try{
+    const r=await fetch('/api/profile',{headers:authH});if(!r.ok)return;const d=await r.json();
+    $('#pfName').value=d.name||'';$('#acUser').value=d.username||'';
+    const p=d.pago||{};$('#pfBank').value=p.bank||'';$('#pfAccount').value=p.account||'';$('#pfCi').value=p.ci||'';$('#pfPhone').value=p.phone||'';$('#pfWa').value=p.whatsapp||'';
+  }catch(e){}
+}
+$('#profileForm').addEventListener('submit',async e=>{
+  e.preventDefault();pfSay('#pfMsg',true,'Guardando...');
+  const r=await fetch('/api/profile',{method:'POST',headers:{...authH,'Content-Type':'application/json'},body:JSON.stringify({name:$('#pfName').value,bank:$('#pfBank').value,account:$('#pfAccount').value,ci:$('#pfCi').value,phone:$('#pfPhone').value,whatsapp:$('#pfWa').value})});
+  const d=await r.json().catch(()=>({}));
+  pfSay('#pfMsg',r.ok&&d.success,r.ok&&d.success?'Guardado ✓':(d.error||'No se pudo guardar'));
+});
+$('#accountForm').addEventListener('submit',async e=>{
+  e.preventDefault();pfSay('#acMsg',true,'Guardando...');
+  const r=await fetch('/api/profile/account',{method:'POST',headers:{...authH,'Content-Type':'application/json'},body:JSON.stringify({current_password:$('#acCur').value,username:$('#acUser').value,new_password:$('#acNew').value})});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok&&d.token){localStorage.setItem('conjoapp_token',d.token);authH.Authorization='Bearer '+d.token;$('#acCur').value='';$('#acNew').value='';pfSay('#acMsg',true,'Acceso actualizado ✓')}
+  else pfSay('#acMsg',false,d.error||'No se pudo cambiar');
+});
+loadProfile();
 loadEvents();
 </script>
 </body>

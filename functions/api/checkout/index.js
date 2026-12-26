@@ -1,5 +1,5 @@
 // functions/api/checkout/index.js — Procesar pedido → WhatsApp
-import { cors, json, error, ensureSchema, PAGO_MOVIL, waNumber, serverError, rateLimit } from '../../_lib/shared.js';
+import { cors, json, error, ensureSchema, waNumber, serverError, rateLimit } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -42,6 +42,12 @@ export async function onRequestPost(context) {
 
     if (!event || event.status !== 'active') return error('Evento no encontrado', 404);
 
+    // Sin datos de pago configurados no se crea el pedido (antes había datos de ejemplo escritos en el código)
+    const { pago_movil_bank: bank, pago_movil_account: account, pago_movil_ci: ci, pago_movil_phone: phone, whatsapp } = event;
+    if (!bank || !account || !ci || !phone || !waNumber(whatsapp)) {
+      return error('El fotógrafo aún no configuró sus datos de pago. Intenta más tarde.', 503);
+    }
+
     // Fotos validas: enteros unicos, activas y del mismo evento. Precio real desde la BD.
     const photo_ids = [...new Set(rawIds.map(n => parseInt(n, 10)))];
     if (photo_ids.length > 200 || photo_ids.some(n => !Number.isInteger(n) || n <= 0)) return error('photo_ids invalidos');
@@ -80,11 +86,6 @@ export async function onRequestPost(context) {
     const orderId = result.meta.last_row_id;
 
     // Datos del pago móvil del fotógrafo
-    const bank = event.pago_movil_bank || PAGO_MOVIL.bank;
-    const account = event.pago_movil_account || PAGO_MOVIL.account;
-    const ci = event.pago_movil_ci || PAGO_MOVIL.ci;
-    const phone = event.pago_movil_phone || PAGO_MOVIL.phone;
-    const whatsapp = event.whatsapp || PAGO_MOVIL.whatsapp;
 
     // Construir mensaje de WhatsApp
     const photoList = photo_ids.map(id => `#foto-${id}`).join(', ');

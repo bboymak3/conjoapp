@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bienvenido — ConjoApp</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#00A859">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/styles.css?v=9">
+</head>
+<body>
+<nav class="navbar"><div class="nav-container"><a href="/" class="nav-logo"><i class="fas fa-camera"></i><span>Conjo<span style="color:var(--green)">App</span></span></a><button class="theme-toggle" id="themeBtn"><i class="fas fa-sun"></i></button></div></nav>
+
+<div style="max-width:440px;margin:50px auto 40px;padding:0 16px;">
+  <div style="background:var(--bg-card);border-radius:16px;padding:24px;border:1px solid var(--border);">
+    <div id="loading" style="color:var(--text-muted);text-align:center;padding:20px;"><i class="fas fa-spinner fa-spin"></i> Verificando enlace...</div>
+    <div id="bad" style="display:none;text-align:center;">
+      <i class="fas fa-link-slash" style="font-size:2.2rem;color:var(--text-muted);margin-bottom:12px;"></i>
+      <h2 style="color:var(--text);margin-bottom:8px;">Enlace no válido</h2>
+      <p style="color:var(--text-muted);font-size:0.88rem;">Este enlace ya se usó o no es correcto. Pide uno nuevo a quien administra el sitio.</p>
+      <p style="margin-top:14px;"><a href="/admin/login" style="color:var(--green);">Ir a ingresar</a></p>
+    </div>
+    <form id="form" style="display:none;" autocomplete="off">
+      <h2 style="color:var(--text);text-align:center;margin-bottom:6px;">Bienvenido, <span id="who"></span></h2>
+      <p style="color:var(--text-muted);text-align:center;font-size:0.86rem;margin-bottom:16px;">Esta es tu primera sesión. Elige el usuario y la contraseña con los que vas a ingresar, y revisa tus datos de pago.</p>
+      <div id="err" style="background:rgba(231,76,60,0.15);border:1px solid var(--red);color:var(--red);padding:8px;border-radius:8px;font-size:0.82rem;margin-bottom:12px;display:none;"></div>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:4px 0 8px;"><i class="fas fa-user"></i> Tu acceso</h3>
+      <div class="fg"><label>Tu nombre</label><input type="text" id="name" maxlength="60" required></div>
+      <div class="fg"><label>Usuario (puede ser un correo o un nombre sin espacios)</label><input type="text" id="username" maxlength="60" autocapitalize="none" autocorrect="off" required></div>
+      <div class="fg"><label>Contraseña (mínimo 8 caracteres)</label><input type="password" id="pass" minlength="8" autocomplete="new-password" required></div>
+      <div class="fg"><label>Repite la contraseña</label><input type="password" id="pass2" minlength="8" autocomplete="new-password" required></div>
+
+      <h3 style="color:var(--text);font-size:0.95rem;margin:16px 0 8px;"><i class="fas fa-mobile-screen"></i> Datos de pago móvil</h3>
+      <p style="color:var(--text-muted);font-size:0.78rem;margin-bottom:8px;">Estos datos le llegan a tus clientes para pagar. Revísalos bien.</p>
+      <div class="fg"><label>Banco</label><input type="text" id="bank" maxlength="60" required></div>
+      <div class="fg"><label>Cuenta</label><input type="text" id="account" inputmode="numeric" maxlength="30" required></div>
+      <div class="fg"><label>Cédula (ej. V-12345678)</label><input type="text" id="ci" maxlength="20" required></div>
+      <div class="fg"><label>Teléfono de pago móvil</label><input type="tel" id="phone" maxlength="20" required></div>
+      <div class="fg"><label>Tu WhatsApp (donde recibes los pedidos)</label><input type="tel" id="whatsapp" maxlength="20" required></div>
+      <button type="submit" class="btn-primary" id="go" style="width:100%;"><i class="fas fa-check"></i> Guardar y entrar</button>
+    </form>
+  </div>
+</div>
+
+<script src="/js/common.js?v=1"></script>
+<script>
+(function(){
+  const k=new URLSearchParams(location.search).get('k')||'';
+  history.replaceState(null,'',location.pathname); // la clave ya no queda visible en la barra ni en el historial
+  const show=id=>{['loading','bad','form'].forEach(x=>$('#'+x).style.display=x===id?'':'none')};
+  const fields=['bank','account','ci','phone','whatsapp'];
+  fetch('/api/auth/welcome?k='+encodeURIComponent(k)).then(r=>r.json()).then(d=>{
+    if(!d.valid){show('bad');return}
+    $('#who').textContent=d.name||'';
+    $('#name').value=d.name||'';
+    if(d.pago)fields.forEach(f=>{$('#'+f).value=d.pago[f]||''});
+    show('form');
+  }).catch(()=>show('bad'));
+  function fail(m){const e=$('#err');e.textContent=m;e.style.display='block';e.scrollIntoView({block:'center'})}
+  $('#form').addEventListener('submit',async ev=>{
+    ev.preventDefault();$('#err').style.display='none';
+    if($('#pass').value!==$('#pass2').value)return fail('Las contraseñas no coinciden');
+    const btn=$('#go');btn.disabled=true;
+    try{
+      const body={k,username:$('#username').value,password:$('#pass').value,name:$('#name').value};
+      fields.forEach(f=>body[f]=$('#'+f).value);
+      const r=await fetch('/api/auth/welcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const d=await r.json();
+      if(!r.ok||!d.token)throw new Error(d.error||'No se pudo guardar');
+      localStorage.setItem('conjoapp_token',d.token);
+      location.href='/admin/dashboard';
+    }catch(e){fail(e.message);btn.disabled=false}
+  });
+})();
+</script>
+</body>
+</html>

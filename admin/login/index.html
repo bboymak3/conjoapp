@@ -20,15 +20,15 @@
     <div id="errorMsg" style="background:rgba(231,76,60,0.15);border:1px solid var(--red);color:var(--red);padding:8px;border-radius:8px;font-size:0.82rem;margin-bottom:12px;display:none;"></div>
     <div id="setupMsg" style="background:rgba(0,168,89,0.15);border:1px solid var(--green);color:var(--green);padding:8px;border-radius:8px;font-size:0.82rem;margin-bottom:12px;display:none;"></div>
     <form id="loginForm">
-      <div class="fg"><label>Email</label><input type="email" id="email" required></div>
+      <div class="fg"><label>Usuario o correo</label><input type="text" id="email" autocapitalize="none" autocorrect="off" required></div>
       <div class="fg"><label>Contraseña</label><input type="password" id="password" required></div>
       <button type="submit" class="btn-primary" style="width:100%;"><i class="fas fa-right-to-bracket"></i> Ingresar</button>
     </form>
     <p style="color:var(--text-muted);font-size:0.82rem;text-align:center;margin-top:14px;"><a href="#" id="showSetup" style="color:var(--green);">Crear cuenta</a></p>
     <form id="setupForm" style="display:none;margin-top:12px;">
       <div class="fg"><label>Nombre</label><input type="text" id="setupName"></div>
-      <div class="fg"><label>Email</label><input type="email" id="setupEmail" required></div>
-      <div class="fg"><label>WhatsApp</label><input type="text" id="setupWa" value="04128778803"></div>
+      <div class="fg"><label>Usuario (sin espacios)</label><input type="text" id="setupEmail" autocapitalize="none" required></div>
+      <div class="fg"><label>WhatsApp</label><input type="text" id="setupWa" placeholder="04141234567"></div>
       <div class="fg"><label>Contraseña (mín 8)</label><input type="password" id="setupPass" required minlength="8"></div>
       <button type="submit" class="btn-primary" style="width:100%;"><i class="fas fa-user-plus"></i> Crear</button>
     </form>

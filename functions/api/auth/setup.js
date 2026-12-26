@@ -1,5 +1,5 @@
 // functions/api/auth/setup.js — Crear usuario fotógrafo inicial
-import { cors, json, error, hashPassword, createJWT, ensureSchema, serverError, getSecret } from '../../_lib/shared.js';
+import { cors, json, error, hashPassword, ensureSchema, serverError, issueToken, cleanUsername } from '../../_lib/shared.js';
 
 export async function onRequestOptions() {
   return new Response(null, { headers: cors });
@@ -14,12 +14,12 @@ export async function onRequestPost(context) {
       return error('Ya existe un usuario. Usa /api/auth/login.', 403);
     }
     const body = await request.json();
-    const email = (body.email || '').trim().toLowerCase();
+    const email = cleanUsername(body.email);
     const password = body.password || '';
     const name = body.name || 'Fotógrafo';
-    const whatsapp = body.whatsapp || '04128778803';
+    const whatsapp = String(body.whatsapp || '').replace(/[^0-9+ -]/g, '').slice(0, 20);
 
-    if (!email || !password) return error('Email y password son requeridos');
+    if (!email || !password) return error('Usuario (3 a 60 caracteres, sin espacios) y contraseña son requeridos');
     if (password.length < 8) return error('La contraseña debe tener al menos 8 caracteres');
 
     const passwordHash = await hashPassword(password);
@@ -28,12 +28,7 @@ export async function onRequestPost(context) {
     ).bind(email, passwordHash, name, whatsapp).run();
 
     const userId = result.meta.last_row_id;
-    const secret = await getSecret(env);
-    const token = await createJWT({
-      sub: userId, email, role: 'admin',
-      exp: Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 7),
-    }, secret);
-
+    const token = await issueToken(env, { id: userId, email });
     return json({ success: true, token, user: { id: userId, email, name, whatsapp } });
   } catch (e) {
     return serverError(e);
