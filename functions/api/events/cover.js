@@ -18,6 +18,10 @@ export async function onRequestPost(context) {
     const photoId = parseInt(body.photo_id, 10);
     if (!eventId || !photoId) return error('event_id y photo_id requeridos');
 
+    const ev = await env.DB.prepare('SELECT user_id FROM FotoApp_events WHERE id = ?').bind(eventId).first();
+    if (!ev) return error('Evento no encontrado', 404);
+    if (ev.user_id !== payload.sub) return error('No autorizado para este evento', 403);
+
     // Obtener la foto y verificar que pertenece al evento
     const photo = await env.DB.prepare(
       'SELECT r2_key_preview FROM FotoApp_photos WHERE id = ? AND event_id = ? AND status = ?'
