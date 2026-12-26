@@ -61,5 +61,6 @@ function setBrand(name) {
   localStorage.setItem('conjoapp_brand', BRAND);
   paintBrand();
 }
-const brandReady = fetch('/api/site').then((r) => r.json()).then((d) => { setBrand(d && d.name); return BRAND; }).catch(() => BRAND);
+let SITE = {}; // datos públicos del sitio (nombre, WhatsApp de contacto)
+const brandReady = fetch('/api/site').then((r) => r.json()).then((d) => { SITE = d || {}; setBrand(SITE.name); return BRAND; }).catch(() => BRAND);
 document.addEventListener('DOMContentLoaded', paintBrand);

@@ -11,14 +11,14 @@ export async function onRequestGet(context) {
     if (slug) {
       // Buscar evento por slug
       const row = await env.DB.prepare(
-        'SELECT id, title, slug, date, location, price_per_photo, discount_threshold, discount_percent, cover_image, status FROM FotoApp_events WHERE slug = ? AND status = ?'
+        'SELECT id, title, slug, date, location, price_per_photo, discount_threshold, discount_percent, cover_image, status, (SELECT COUNT(*) FROM FotoApp_photos p WHERE p.event_id = FotoApp_events.id AND p.status = \'active\') AS photo_count FROM FotoApp_events WHERE slug = ? AND status = ?'
       ).bind(slug, 'active').first();
       return json({ events: row ? [row] : [] });
     }
     
     // Listar todos
     const rows = await env.DB.prepare(
-      'SELECT id, title, slug, date, location, price_per_photo, discount_threshold, discount_percent, cover_image, status FROM FotoApp_events WHERE status = ? ORDER BY date DESC'
+      'SELECT id, title, slug, date, location, price_per_photo, discount_threshold, discount_percent, cover_image, status, (SELECT COUNT(*) FROM FotoApp_photos p WHERE p.event_id = FotoApp_events.id AND p.status = \'active\') AS photo_count FROM FotoApp_events WHERE status = ? ORDER BY date DESC'
     ).bind('active').all();
     return json({ events: rows.results || [] });
   } catch (e) {

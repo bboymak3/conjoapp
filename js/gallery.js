@@ -54,12 +54,17 @@ function watermarksTile(p){return /-wm\.webp$/.test(p.r2_key_preview||'')?'':'<d
 
 function renderEvent(ev,photos){
   $('#eventPage').innerHTML=`
-    <section class="hero" style="padding:24px 20px;">
-      <h1 style="font-size:1.3rem;">${esc(ev.title)}</h1>
-      <p style="color:var(--text-muted);font-size:0.86rem;margin-top:6px;">${esc(ev.date||'')} ${ev.location?'· '+esc(ev.location):''} · $${esc(ev.price_per_photo)} USD/foto</p>
-      ${ev.discount_threshold?`<p style="color:var(--gold);font-size:0.82rem;margin-top:6px;"><i class="fas fa-tag"></i> ${esc(ev.discount_threshold)}+ fotos = ${esc(ev.discount_percent)}% off</p>`:''}
+    <section class="hero">
+      <h1>${esc(ev.title)}</h1>
+      <div class="hero-chips">
+        ${ev.date?`<span class="chip"><i class="fas fa-calendar"></i> ${esc(ev.date)}</span>`:''}
+        ${ev.location?`<span class="chip"><i class="fas fa-location-dot"></i> ${esc(ev.location)}</span>`:''}
+        <span class="chip"><i class="fas fa-images"></i> ${esc(photos.length)} fotos</span>
+        <span class="chip"><i class="fas fa-dollar-sign"></i> ${esc(ev.price_per_photo)} por foto</span>
+        ${ev.discount_threshold?`<span class="chip gold"><i class="fas fa-tag"></i> ${esc(ev.discount_threshold)}+ fotos = ${esc(ev.discount_percent)}% menos</span>`:''}
+      </div>
     </section>
-    <div class="search-bar"><input type="text" class="search-input" id="searchInput" placeholder="Buscar por dorsal..." oninput="filterPhotos()"><button class="search-btn" onclick="filterPhotos()"><i class="fas fa-search"></i></button></div>
+    <div class="search-bar"><div class="search-wrap"><i class="fas fa-search"></i><input type="text" class="search-input" id="searchInput" placeholder="Buscar por dorsal..." inputmode="search" oninput="filterPhotos()"></div></div>
     <div class="gallery-grid" id="galleryGrid">${photos.length?photos.map((p,i)=>`<div class="gallery-item ${isInCart(p.id)?'added':''}" onclick="openLightbox(${p.id})" data-dorsal="${esc(p.dorsal||'')}" data-idx="${i}"><img src="/api/photos/serve?key=${encodeURIComponent(p.thumbnail||p.r2_key_preview)}" alt="Foto ${p.id}" loading="lazy">${watermarksTile(p)}<div class="gallery-item-overlay"><span class="gallery-item-badge">$${esc(p.price)}</span></div><div class="gallery-item-check"><i class="fas fa-check"></i></div></div>`).join(''):'<div class="empty"><i class="fas fa-camera"></i><p>Sin fotos aún</p></div>'}</div>`;
   const fab=$('#cartFab');if(fab)fab.classList.add('show');
 }

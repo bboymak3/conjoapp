@@ -29,7 +29,7 @@
     return c;
   }
 
-  // Texto BLANCO 100% opaco (alpha 1) con contorno oscuro fino para que se lea
+  // Texto BLANCO 100% opaco (alpha 1) con borde negro de 2 px para que se lea
   // sobre fondos claros. Patrón diagonal escalonado y denso sobre toda la foto.
   function applyWatermark(canvas, text = WM_TEXT) {
     const w = canvas.width, h = canvas.height;
@@ -41,9 +41,14 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(2, fs / 8);
+    // Borde negro puro: el trazo se centra en el contorno y la letra blanca lo tapa por dentro,
+    // así que se dibuja al doble de grosor para que queden 2 px (o más en fotos grandes) visibles por fuera
+    const border = Math.max(2, fs * 0.045);
+    ctx.lineWidth = border * 2;
     ctx.strokeStyle = '#000000';
     ctx.fillStyle = '#FFFFFF';
+    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+    ctx.shadowBlur = border;
     const tw = ctx.measureText(text).width;
     const stepX = tw * 1.3, stepY = fs * 2.6;
     const R = Math.hypot(w, h) / 2;
@@ -54,7 +59,9 @@
       const off = (row % 2) * stepX / 2;
       for (let x = -R - stepX + off; x <= R + stepX; x += stepX) {
         ctx.strokeText(text, x, y);
+        ctx.shadowColor = 'transparent';
         ctx.fillText(text, x, y);
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
       }
     }
     ctx.restore();

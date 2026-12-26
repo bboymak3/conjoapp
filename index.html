@@ -24,15 +24,60 @@
   </div>
 </nav>
 
-<section class="hero">
-  <h1>Tus fotos, tu <span>evento</span>, tu galería</h1>
-  <p>Busca tus fotos por dorsal. Agrégalas al carrito, paga con pago móvil y recíbelas por WhatsApp.</p>
+<header class="banner" id="banner">
+  <div class="banner-bg" id="bannerBg"></div>
+  <div class="banner-inner">
+    <span class="banner-eyebrow"><i class="fas fa-camera"></i> Portafolio fotográfico</span>
+    <h1>Encuentra tus mejores <span>momentos</span></h1>
+    <p>Fotos profesionales de tus carreras y eventos. Búscalas por dorsal, elige las que más te gusten y recíbelas en alta calidad, sin marca de agua.</p>
+    <div class="banner-cta">
+      <a class="btn-primary btn-lg" href="#eventos"><i class="fas fa-images"></i> Ver eventos</a>
+      <a class="btn-ghost btn-lg" href="#como"><i class="fas fa-circle-play"></i> Cómo comprar</a>
+    </div>
+    <div class="banner-stats" id="stats"></div>
+  </div>
+</header>
+
+<section class="section" id="eventos">
+  <div class="container">
+    <h2 class="section-title">Eventos disponibles</h2>
+    <p class="section-sub">Entra a tu evento y busca tu foto por número de dorsal.</p>
+    <div class="grid grid-events" id="eventsGrid"><div class="loading">Cargando eventos...</div></div>
+  </div>
 </section>
 
-<section class="section">
+<section class="section" id="como" style="padding-top:8px;">
   <div class="container">
-    <h2 class="section-title"><i class="fas fa-calendar-days"></i> Eventos disponibles</h2>
-    <div class="grid grid-events" id="eventsGrid"><div class="loading">Cargando eventos...</div></div>
+    <h2 class="section-title">Compra en 4 pasos</h2>
+    <p class="section-sub">Rápido y desde tu teléfono.</p>
+    <div class="steps">
+      <div class="step"><span class="step-num">1</span><div class="step-icon"><i class="fas fa-calendar-check"></i></div><h3>Elige tu evento</h3><p>Entra al evento donde participaste y mira todas las fotos.</p></div>
+      <div class="step"><span class="step-num">2</span><div class="step-icon"><i class="fas fa-magnifying-glass"></i></div><h3>Busca tu foto</h3><p>Escribe tu número de dorsal y agrega al carrito las que te gusten.</p></div>
+      <div class="step"><span class="step-num">3</span><div class="step-icon"><i class="fas fa-mobile-screen-button"></i></div><h3>Paga con pago móvil</h3><p>Transfiere el monto y sube la captura de tu pago.</p></div>
+      <div class="step"><span class="step-num">4</span><div class="step-icon"><i class="fab fa-whatsapp"></i></div><h3>Recibe tus fotos</h3><p>Al confirmar tu pago te llega un enlace por WhatsApp para descargarlas.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:8px;">
+  <div class="container">
+    <h2 class="section-title">Por qué comprar aquí</h2>
+    <div class="perks">
+      <div class="perk"><i class="fas fa-wand-magic-sparkles"></i><div><b>Alta calidad, sin marca de agua</b><span>Las fotos que descargas son las originales, limpias y listas para compartir.</span></div></div>
+      <div class="perk"><i class="fas fa-bolt"></i><div><b>Entrega por WhatsApp</b><span>Sin cuentas ni registros: recibes el enlace directo en tu chat.</span></div></div>
+      <div class="perk"><i class="fas fa-tags"></i><div><b>Más fotos, mejor precio</b><span>Llevando varias fotos del mismo evento obtienes descuento.</span></div></div>
+      <div class="perk"><i class="fas fa-shield-halved"></i><div><b>Pago seguro y claro</b><span>Ves el total exacto antes de pagar y tu pedido queda registrado con un número.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:8px;" id="contacto" hidden>
+  <div class="container">
+    <div class="cta-card">
+      <h2>¿Tienes dudas?</h2>
+      <p>Escríbeme por WhatsApp y te ayudo a encontrar tu foto.</p>
+      <a class="btn-primary btn-lg btn-white" id="waContact" href="#"><i class="fab fa-whatsapp"></i> Escribir por WhatsApp</a>
+    </div>
   </div>
 </section>
 
