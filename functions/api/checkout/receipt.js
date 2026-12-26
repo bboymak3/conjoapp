@@ -1,11 +1,7 @@
 // functions/api/checkout/receipt.js — Adjuntar comprobante de pago a un pedido (público, con token)
-import { cors, json, error, ensureSchema, serverError, safeEqual, rateLimit } from '../../_lib/shared.js';
+import { json, error, ensureSchema, serverError, safeEqual, rateLimit } from '../../_lib/shared.js';
 import { sniffImage, MAX_FILE_BYTES } from '../../_lib/photos.js';
 import { sendMail, mailConfigured, esc, toBase64 } from '../../_lib/mail.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
 
 async function notifyPhotographer(env, request, order, buf, ext, mime) {
   try {

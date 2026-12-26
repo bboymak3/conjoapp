@@ -1,9 +1,5 @@
 // functions/api/delivery/file.js — Descargar el ORIGINAL limpio de una foto de un pedido pagado
-import { cors, ensureSchema, safeEqual, serverError } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
+import { ensureSchema, safeEqual, serverError } from '../../_lib/shared.js';
 
 const deny = () => new Response('Enlace no válido o vencido', { status: 403, headers: { 'Cache-Control': 'no-store' } });
 

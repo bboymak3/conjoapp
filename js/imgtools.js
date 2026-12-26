@@ -3,7 +3,7 @@
   const MAX_ORIGINAL = 1600; // versión de entrega (sin marca, privada)
   const MAX_PREVIEW = 1200;  // vista pública (con marca)
   const MAX_THUMB = 480;     // miniatura pública (con marca)
-  const WM_TEXT = '© ConjoApp';
+  let WM_TEXT = '© ConjoApp'; // se cambia con ImgTools.setWatermarkText (el panel pone el nombre del dueño)
 
   function loadImage(blob) {
     return new Promise((resolve, reject) => {
@@ -92,5 +92,5 @@
   // Una foto ya tiene marca horneada si su preview termina en "-wm.webp"
   function hasBakedWatermark(key) { return /-wm\.webp$/.test(key || ''); }
 
-  window.ImgTools = { processImage, applyWatermark, hasBakedWatermark, MAX_ORIGINAL, MAX_PREVIEW, MAX_THUMB };
+  window.ImgTools = { setWatermarkText: (t) => { if (t) WM_TEXT = String(t).slice(0, 40); }, processImage, applyWatermark, hasBakedWatermark, MAX_ORIGINAL, MAX_PREVIEW, MAX_THUMB };
 })();

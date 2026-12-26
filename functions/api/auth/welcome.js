@@ -6,19 +6,15 @@
 // El enlace es /admin/bienvenida/?k=TOKEN. En el código solo está la HUELLA del token, nunca el token.
 // Al usarse queda anotado en la base de datos y deja de funcionar. Para un enlace nuevo hay que cambiar WELCOME_FP.
 import {
-  cors, json, error, ensureSchema, serverError, safeEqual, rateLimit, hashPassword,
-  issueToken, invalidateSessions, cleanUsername, cleanPago,
+  json, error, ensureSchema, serverError, safeEqual, rateLimit, hashPassword,
+  issueToken, invalidateSessions, cleanUsername, cleanPago, brandName, toHex,
 } from '../../_lib/shared.js';
 
 const WELCOME_FP = '19a1916836f14af3a196a96c2677b1ca5838990b42f6fe29879058126da83790';
 
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
-
 async function fingerprint(token) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('conjoapp-welcome:' + token));
-  return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return toHex(new Uint8Array(d));
 }
 
 // ¿El token es el correcto y aún no se usó?
@@ -39,7 +35,7 @@ export async function onRequestGet(context) {
     const u = await env.DB.prepare('SELECT name, whatsapp, pago_movil_bank, pago_movil_account, pago_movil_ci, pago_movil_phone FROM FotoApp_users ORDER BY id LIMIT 1').first();
     return json({
       valid: true,
-      name: u ? u.name : '',
+      name: brandName(u && u.name),
       pago: u ? { bank: u.pago_movil_bank, account: u.pago_movil_account, ci: u.pago_movil_ci, phone: u.pago_movil_phone, whatsapp: u.whatsapp } : null,
     });
   } catch (e) {

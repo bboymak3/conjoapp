@@ -1,11 +1,7 @@
 // functions/api/photos/serve.js — Servir imagen desde R2
 // Público: solo /preview/ y /thumb/ (con marca de agua horneada).
 // Originales limpios y comprobantes de pago requieren sesión del fotógrafo.
-import { cors, requireAuth, serverError } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
+import { requireAuth, serverError } from '../../_lib/shared.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;

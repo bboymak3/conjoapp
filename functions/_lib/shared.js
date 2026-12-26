@@ -1,16 +1,9 @@
 // functions/_lib/shared.js — ConjoApp utilidades compartidas
-// Sin 'Access-Control-Allow-Origin': el sitio y la API son del mismo origen; otras webs no deben poder llamar a la API desde el navegador
-const corsHeaders = {
-  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-};
-
-export const cors = corsHeaders;
-
+// Sitio y API son del mismo origen: no hay CORS (ninguna otra web puede llamar a la API desde el navegador)
 export function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
@@ -24,6 +17,11 @@ export function serverError(e) {
   return json({ error: 'Error interno. Intenta de nuevo.' }, 500);
 }
 
+// ─── Utilidades de bytes ───────────────────────────────────
+export const toHex = (bytes) => Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+// Token aleatorio (n bytes → 2n caracteres hex)
+export const randomHex = (n) => toHex(crypto.getRandomValues(new Uint8Array(n)));
+
 // ─── PBKDF2 password hashing ───────────────────────────────
 const enc = () => new TextEncoder();
 
@@ -31,8 +29,8 @@ export async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw', enc().encode(password), { name: 'PBKDF2' }, false, ['deriveBits']);
   const hashBuf = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
-  const saltHex = Array.from(salt).map(b => b.toString(16).padStart(2, '0')).join('');
-  const hashHex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const saltHex = toHex(salt);
+  const hashHex = toHex(new Uint8Array(hashBuf));
   return `pbkdf2$100000$${saltHex}$${hashHex}`;
 }
 
@@ -42,7 +40,7 @@ export async function verifyPassword(password, storedHash) {
   const salt = new Uint8Array(saltHex.match(/.{2}/g).map(b => parseInt(b, 16)));
   const key = await crypto.subtle.importKey('raw', enc().encode(password), { name: 'PBKDF2' }, false, ['deriveBits']);
   const hashBuf = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: parseInt(iterations, 10), hash: 'SHA-256' }, key, 256);
-  const computedHash = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const computedHash = toHex(new Uint8Array(hashBuf));
   return safeEqual(computedHash, expectedHash);
 }
 
@@ -112,8 +110,7 @@ export async function getSecret(env) {
   await ensureSchema(env);
   let row = await env.DB.prepare("SELECT value FROM FotoApp_settings WHERE key = 'jwt_secret'").first();
   if (!row) {
-    const b = crypto.getRandomValues(new Uint8Array(32));
-    const v = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+    const v = randomHex(32);
     await env.DB.prepare("INSERT OR IGNORE INTO FotoApp_settings (key, value) VALUES ('jwt_secret', ?)").bind(v).run();
     row = await env.DB.prepare("SELECT value FROM FotoApp_settings WHERE key = 'jwt_secret'").first();
   }
@@ -142,6 +139,13 @@ export async function issueToken(env, user) {
 export async function invalidateSessions(env) {
   const now = String(Date.now());
   await env.DB.prepare("INSERT INTO FotoApp_settings (key, value) VALUES ('sessions_valid_after', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(now).run();
+}
+
+// Nombre que se muestra como título del sitio (portafolio): el del dueño; si no lo ha puesto, el de abajo
+export const DEFAULT_OWNER_NAME = 'Joabner Quiñones';
+export function brandName(name) {
+  const n = String(name || '').trim();
+  return n && n !== 'Fotógrafo' ? n : DEFAULT_OWNER_NAME;
 }
 
 // Limpia y valida los datos de pago móvil / contacto que escribe el fotógrafo

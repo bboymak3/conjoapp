@@ -55,7 +55,7 @@
   const fields=['bank','account','ci','phone','whatsapp'];
   fetch('/api/auth/welcome?k='+encodeURIComponent(k)).then(r=>r.json()).then(d=>{
     if(!d.valid){show('bad');return}
-    $('#who').textContent=d.name||'';
+    $('#who').textContent=(d.name||'').split(' ')[0];
     $('#name').value=d.name||'';
     if(d.pago)fields.forEach(f=>{$('#'+f).value=d.pago[f]||''});
     show('form');

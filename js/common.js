@@ -43,3 +43,23 @@ function initExitConfirm(message, onClosePanel, onExit) {
     document.getElementById('exitYes').onclick = () => { modal.remove(); onExit(); };
   });
 }
+
+// ─── Nombre del sitio (portafolio del dueño) ────────────────
+// Se pinta enseguida con el último nombre guardado y se actualiza con el que dice el servidor (/api/site)
+let BRAND = localStorage.getItem('conjoapp_brand') || '';
+if (!document.documentElement.dataset.t0) document.documentElement.dataset.t0 = document.title;
+function brandName() { return BRAND || 'Portafolio'; }
+function paintBrand() {
+  if (!BRAND) return;
+  document.querySelectorAll('.nav-logo > span').forEach((e) => { e.textContent = BRAND; });
+  document.querySelectorAll('.brand-name').forEach((e) => { e.textContent = BRAND; });
+  document.title = document.documentElement.dataset.t0.replace(/ConjoApp/g, BRAND);
+}
+function setBrand(name) {
+  if (!name) return;
+  BRAND = String(name);
+  localStorage.setItem('conjoapp_brand', BRAND);
+  paintBrand();
+}
+const brandReady = fetch('/api/site').then((r) => r.json()).then((d) => { setBrand(d && d.name); return BRAND; }).catch(() => BRAND);
+document.addEventListener('DOMContentLoaded', paintBrand);

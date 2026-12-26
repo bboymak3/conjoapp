@@ -1,9 +1,5 @@
 // functions/api/checkout/index.js — Procesar pedido → WhatsApp
-import { cors, json, error, ensureSchema, waNumber, serverError, rateLimit } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
+import { json, error, ensureSchema, waNumber, serverError, rateLimit } from '../../_lib/shared.js';
 
 // POST /api/checkout → crear pedido + retornar URL de WhatsApp
 export async function onRequestPost(context) {

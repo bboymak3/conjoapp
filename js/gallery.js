@@ -42,7 +42,7 @@ async function loadEvent(slug){
     const d=await r.json();
     const ev=(d.events||[]).find(e=>e.slug===slug)||d.events?.[0];
     if(!ev){$('#eventPage').innerHTML='<div class="empty"><i class="fas fa-calendar-xmark"></i><p>Evento no encontrado</p></div>';return}
-    currentEvent=ev;document.title=`${ev.title} | ConjoApp`;
+    currentEvent=ev;document.title=`${ev.title} | ${brandName()}`;
     const pr=await fetch(`/api/photos?event_id=${ev.id}`);
     const pd=await pr.json();allPhotos=pd.photos||[];
     renderEvent(ev,allPhotos);

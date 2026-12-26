@@ -1,11 +1,7 @@
 // functions/api/orders/mail-test.js — Correo de prueba (solo fotógrafo con sesión)
 // Devuelve el motivo real del fallo y qué variables están definidas (solo true/false, nunca los valores).
-import { cors, json, error, requireAuth, serverError } from '../../_lib/shared.js';
+import { json, error, requireAuth, serverError } from '../../_lib/shared.js';
 import { sendMail, mailConfigured } from '../../_lib/mail.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
 
 // POST /api/orders/mail-test
 export async function onRequestPost(context) {

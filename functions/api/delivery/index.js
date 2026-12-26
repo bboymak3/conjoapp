@@ -1,9 +1,5 @@
 // functions/api/delivery/index.js — Lista de fotos de un pedido pagado (público con token)
-import { cors, json, error, ensureSchema, safeEqual, serverError } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
+import { json, error, ensureSchema, safeEqual, serverError } from '../../_lib/shared.js';
 
 // GET /api/delivery?o=ORDER_ID&t=TOKEN
 export async function onRequestGet(context) {

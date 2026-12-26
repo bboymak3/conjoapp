@@ -1,10 +1,6 @@
 // functions/api/photos/index.js — Listar fotos + subir (con auto-cover)
-import { cors, json, error, requireAuth, ensureSchema, serverError } from '../../_lib/shared.js';
+import { json, error, requireAuth, ensureSchema, serverError } from '../../_lib/shared.js';
 import { readWebp, buildKeys, newBaseName, WEBP_META } from '../../_lib/photos.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
 
 // GET /api/photos?event_id=X
 export async function onRequestGet(context) {
@@ -51,7 +47,7 @@ export async function onRequestPost(context) {
     const eventId = parseInt(formData.get('event_id'), 10);
     if (!eventId) return error('event_id requerido');
 
-    const event = await env.DB.prepare('SELECT id, slug, user_id, cover_image FROM FotoApp_events WHERE id = ?').bind(eventId).first();
+    const event = await env.DB.prepare('SELECT id, slug, user_id, cover_image, price_per_photo FROM FotoApp_events WHERE id = ?').bind(eventId).first();
     if (!event) return error('Evento no encontrado', 404);
     if (event.user_id !== payload.sub) return error('No autorizado para este evento', 403);
 
@@ -66,7 +62,8 @@ export async function onRequestPost(context) {
 
     const dorsal = String(formData.get('dorsal') || '').trim().slice(0, 20) || null;
     const tags = String(formData.get('tags') || '').trim().slice(0, 200) || null;
-    const priceRaw = formData.get('price') ? parseFloat(formData.get('price')) : 1.00;
+    // Sin precio propio, la foto cuesta lo que dice el evento (antes se cobraba siempre $1)
+    const priceRaw = formData.get('price') ? parseFloat(formData.get('price')) : Number(event.price_per_photo ?? 1);
     // Un precio negativo o NaN rompería el total del pedido
     if (!Number.isFinite(priceRaw) || priceRaw < 0 || priceRaw > 10000) return error('Precio inválido');
     const price = priceRaw;

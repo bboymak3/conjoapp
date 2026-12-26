@@ -1,10 +1,6 @@
 // functions/api/auth/me.js — ¿La sesión guardada en el navegador sigue siendo válida?
 // La página de login la usa para saltar directo al panel si ya hay sesión.
-import { cors, json, requireAuth } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
+import { json, requireAuth } from '../../_lib/shared.js';
 
 export async function onRequestGet(context) {
   try {

@@ -1,13 +1,9 @@
 // functions/api/profile/account.js — Cambiar usuario y/o contraseña (pide la contraseña actual)
 // POST { current_password, username?, new_password? }
 import {
-  cors, json, error, requireAuth, ensureSchema, serverError, rateLimit,
+  json, error, requireAuth, ensureSchema, serverError, rateLimit,
   verifyPassword, hashPassword, cleanUsername, invalidateSessions, issueToken,
 } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
 
 export async function onRequestPost(context) {
   const { request, env } = context;

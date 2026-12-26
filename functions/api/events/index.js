@@ -1,9 +1,5 @@
 // functions/api/events/index.js — Listar y crear eventos
-import { cors, json, error, requireAuth, ensureSchema, slugify, serverError } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
+import { json, error, requireAuth, ensureSchema, slugify, serverError } from '../../_lib/shared.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;

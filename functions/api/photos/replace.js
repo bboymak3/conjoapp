@@ -1,11 +1,7 @@
 // functions/api/photos/replace.js — Reemplaza una foto existente por su versión
 // optimizada (WebP, resolución reducida) + vistas con marca de agua horneada.
-import { cors, json, error, requireAuth, ensureSchema, serverError } from '../../_lib/shared.js';
+import { json, error, requireAuth, ensureSchema, serverError } from '../../_lib/shared.js';
 import { readWebp, buildKeys, newBaseName, WEBP_META } from '../../_lib/photos.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
 
 // POST /api/photos/replace  (multipart: photo_id, file, preview, thumb)
 export async function onRequestPost(context) {

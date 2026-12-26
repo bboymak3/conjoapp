@@ -1,9 +1,5 @@
 // functions/api/auth/setup.js — Crear usuario fotógrafo inicial
-import { cors, json, error, hashPassword, ensureSchema, serverError, issueToken, cleanUsername } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
+import { json, error, hashPassword, ensureSchema, serverError, issueToken, cleanUsername } from '../../_lib/shared.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;

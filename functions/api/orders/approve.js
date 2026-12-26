@@ -1,18 +1,9 @@
 // functions/api/orders/approve.js — Aprobar pedido (pago verificado) y crear enlace de entrega
 // Solo el fotógrafo dueño del evento. Idempotente: si ya hay enlace vigente, se reutiliza.
-import { cors, json, error, requireAuth, ensureSchema, waNumber, serverError } from '../../_lib/shared.js';
+import { json, error, requireAuth, ensureSchema, waNumber, serverError, randomHex } from '../../_lib/shared.js';
 import { sendMail, mailConfigured, esc } from '../../_lib/mail.js';
 
 const DAYS = 7;
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
-
-function newToken() {
-  const b = crypto.getRandomValues(new Uint8Array(32));
-  return Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
-}
 
 // POST /api/orders/approve  { order_id }
 export async function onRequestPost(context) {
@@ -38,7 +29,7 @@ export async function onRequestPost(context) {
     let expires = order.delivery_expires;
     // Si no hay enlace o ya venció, crear uno nuevo con vigencia completa
     if (!token || !expires || expires < now) {
-      token = newToken();
+      token = randomHex(32);
       expires = now + DAYS * 24 * 3600;
     }
     await env.DB.prepare(

@@ -1,11 +1,7 @@
 // functions/api/profile/index.js — Datos del fotógrafo: nombre, WhatsApp y pago móvil (solo con sesión)
 //   GET  → datos actuales
 //   POST → guardar { name, bank, account, ci, phone, whatsapp }
-import { cors, json, error, requireAuth, ensureSchema, serverError, cleanPago } from '../../_lib/shared.js';
-
-export async function onRequestOptions() {
-  return new Response(null, { headers: cors });
-}
+import { json, error, requireAuth, ensureSchema, serverError, cleanPago } from '../../_lib/shared.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
